@@ -1,0 +1,39 @@
+报价单生成器 使用说明
+==================
+
+一、文件
+· 报价单生成器.exe  双击运行
+· config.json        配置（微信名、微信号、用 Excel 还是 PDF、输出目录）
+· 报价单-WPS嵌入版.xlsx        Excel 模板（已填好 111 款商品/图片/视频链接，可直接改）
+· 2026年nuyoah烟花价格表（新）.pdf    PDF 备用
+· 输出\              运行后生成的网页
+
+二、优先用 Excel（推荐）
+1. 用 Excel/WPS 打开 报价单-WPS嵌入版.xlsx 编辑：
+   A 列 产品名称
+   B 列 销售单价（例如 5、15一根、10块3包 都行，单位会保留）
+   C 列 图片（WPS 嵌入单元格图片，双击/右键可换，删行即删除）
+   D 列 二维码图（可选：放二维码/背面图，程序会尝试从里面识别视频）
+   E 列 视频链接（可选：直接填 .mp4 视频直链，或原视频页面链接，填了优先用这个）
+   增删商品就增删对应行即可。
+2. 用记事本改 config.json：
+   "wechat_name": "你的微信名"
+   "wechat_id":   "你的微信号"
+3. 双击 报价单生成器.exe，在「输出」文件夹得到：
+   · 报价查看.html            纯查看版（微信里直接预览）
+   · 用浏览器打开选购.shtml   完整选购版（浏览器里打开）
+
+三、没有 Excel 时用 PDF
+config.json 里 "excel" 留空或删掉 报价单-WPS嵌入版.xlsx，就会自动改用 "pdf" 指定的 PDF；
+PDF 需是同样的表格格式（产品名称 | 销售单价 | 图示 | 右侧二维码图列）。
+
+四、视频说明
+· Excel E 列有链接 → 直接用
+· 没填时 "video_mode": "auto" → 自动识别 C/D 列图片里的二维码并联网解析视频直链
+  （支持 app.if1f.com、fwmall、fireworks-online 等常见站）
+· "video_mode": "off" 关闭自动识别；"manual" 只用 config.json 里 videos 手填
+· config.json 里 "videos": { "商品名": "视频链接" } 优先级最高，可补漏
+
+五、其他
+· 运行需要联网解析视频；生成的网页是单文件，不依赖服务器。
+· 黑窗口里 “syntax error: cannot find builtin CJK font” 是 PDF 解析库的警告，不影响结果。
