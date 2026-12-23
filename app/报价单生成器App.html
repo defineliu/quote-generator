@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>报价单生成器 App</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:76px; }
+  header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:14px 16px; text-align:center; }
+  header.apphead h1 { margin:0; font-size:19px; }
+  header.apphead .sub { font-size:12px; color:#ffe9c4; margin-top:3px; }
+  .page { display:none; padding:12px; max-width:760px; margin:0 auto; }
+  .page.active { display:block; }
+  .card2 { background:#fff; border:1px solid #e9dfd2; border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:0 3px 10px rgba(90,40,20,.06); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#c62828; color:#fff; border:0; border-radius:10px; padding:11px 16px; font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; }
+  .btn.ghost { background:#fff; color:#c62828; border:1.5px solid #c62828; }
+  .btn.gray { background:#f0e8dc; color:#2b2320; }
+  .btn:active { opacity:.85; }
+  .rowbtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .field { margin-bottom:10px; }
+  .field label { display:block; font-size:12px; color:#6b5f58; margin-bottom:4px; }
+  .field input, .field select { width:100%; padding:9px 10px; border:1px solid #e9dfd2; border-radius:9px; font-size:14px; font-family:inherit; background:#fff; }
+  .prod { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e9dfd2; border-radius:12px; padding:8px; margin-bottom:8px; }
+  .prod .thumb { width:64px; height:64px; flex-shrink:0; border-radius:8px; background:#f7f2ea center/contain no-repeat; border:1px solid #eee; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; overflow:hidden; }
+  .prod .thumb img { max-width:100%; max-height:100%; }
+  .prod .meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .prod .meta input { padding:6px 8px; border:1px solid #e9dfd2; border-radius:8px; font-size:13px; font-family:inherit; width:100%; }
+  .prod .meta .nm { font-weight:700; font-size:13px; }
+  .prod .del { border:0; background:#f5e5e5; color:#c62828; border-radius:8px; padding:8px 9px; font-size:12px; cursor:pointer; flex-shrink:0; }
+  .nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#fff; border-top:1px solid #e9dfd2; z-index:50; padding-bottom:env(safe-area-inset-bottom); }
+  .nav button { flex:1; border:0; background:none; padding:11px 4px; font-size:13px; color:#6b5f58; font-family:inherit; }
+  .nav button.on { color:#c62828; font-weight:700; }
+  .status { font-size:13px; color:#6b5f58; line-height:1.6; }
+  .outlinks a { display:block; margin-top:8px; }
+  .badge { display:inline-block; background:#fff4d6; color:#8a4a00; border-radius:99px; padding:2px 10px; font-size:12px; margin-left:6px; }
+</style>
+</head>
+<body>
+<header class="apphead">
+  <h1>报价单生成器 App</h1>
+  <div class="sub">选 Excel → 编辑商品 → 一键生成报价单网页</div>
+</header>
+
+<div class="page active" id="page1">
+  <div class="card2">
+    <div class="field">
+      <label>第一步：选择 Excel 价格表（报价单.xlsx）</label>
+      <input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    </div>
+    <div class="status" id="parseStatus">尚未选择文件。支持表头：产品名称 | 销售单价 | 图片 | 二维码图 | 视频链接</div>
+    <div class="rowbtns">
+      <button class="btn" id="goProducts" disabled>下一步：编辑商品</button>
+    </div>
+  </div>
+  <div class="card2">
+    <div class="status">说明：在手机浏览器里打开本页面即可离线使用；解析 Excel 里的商品、价格、图片（含 WPS 嵌入单元格图片和普通浮动图片）。图片较多时解析需要几秒。</div>
+  </div>
+</div>
+
+<div class="page" id="page2">
+  <div class="card2">
+    <div class="field">
+      <label>搜索商品</label>
+      <input type="text" id="search" placeholder="输入商品名关键词">
+    </div>
+    <div class="rowbtns">
+      <button class="btn ghost" id="addProduct">＋ 新增商品（单价 999）</button>
+      <span class="status" id="prodCount" style="align-self:center"></span>
+    </div>
+  </div>
+  <div id="prodList"></div>
+</div>
+
+<div class="page" id="page3">
+  <div class="card2">
+    <div class="field"><label>微信名</label><input type="text" id="wechatName" placeholder="例如：张三"></div>
+    <div class="field"><label>微信号</label><input type="text" id="wechatId" placeholder="例如：wxid_xxxx"></div>
+    <div class="rowbtns">
+      <button class="btn" id="genView">生成查看版</button>
+      <button class="btn" id="genFull">生成选购版</button>
+      <button class="btn ghost" id="genBoth">两个都生成</button>
+    </div>
+    <div class="status outlinks" id="outLinks" style="margin-top:8px"></div>
+  </div>
+  <div class="card2">
+    <div class="status">
+      · 报价查看.html：纯查看版（微信里直接预览）<br>
+      · 用浏览器打开选购.shtml：完整选购版（浏览器里打开可选购、复制清单）<br>
+      生成后点下载保存到手机；发给客户前把两个文件发出去即可。
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button data-tab="1" class="on">① 选表</button>
+  <button data-tab="2">② 商品</button>
+  <button data-tab="3">③ 设置生成</button>
+</nav>
+
+<script>
+var BASE_CSS = "\n  :root { --red:#c62828; --red-deep:#8e1b1b; --gold:#d4a017; --bg:#f6f1ea; --card:#fff; --ink:#2b2320; --ink-2:#6b5f58; --line:#e9dfd2; --shadow:0 6px 22px rgba(90,40,20,.10); }\n  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }\n  html,body { margin:0; padding:0; }\n  body { font-family:\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",\"Noto Sans SC\",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; padding-bottom:100px; }\n  .wrap { max-width:1180px; margin:0 auto; padding:0 10px 28px; }\n  header { background:linear-gradient(160deg,var(--red) 0%,var(--red-deep) 100%); color:#fff; padding:16px 14px 20px; text-align:center; position:relative; overflow:hidden; }\n  header::after { content:\"\"; position:absolute; left:0; right:0; bottom:0; height:5px; background:repeating-linear-gradient(90deg,var(--gold) 0 18px,transparent 18px 36px); opacity:.8; }\n  header h1 { margin:0; font-size:20px; letter-spacing:2px; font-weight:700; }\n  header .sub { margin-top:4px; font-size:12px; color:#ffe9c4; letter-spacing:.5px; }\n  .marquee { overflow:hidden; background:#fff4d6; border-bottom:1px solid #f0d58a; white-space:nowrap; }\n  .marquee-track { display:inline-block; white-space:nowrap; padding:8px 0; animation:marquee-move 14s linear infinite; }\n  .mq-item { display:inline-block; padding-right:60px; font-size:14px; font-weight:700; color:#a03a00; }\n  .mq-item b { color:var(--red); }\n  @keyframes marquee-move { from { transform:translateX(0); } to { transform:translateX(-50%); } }\n  .noscript-tip { background:#fff4d6; color:#7a4a00; border-bottom:1px solid #f0d58a; padding:12px 14px; font-size:13.5px; line-height:1.65; text-align:center; }\n  .toolbar { display:flex; align-items:center; gap:8px; margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:7px 10px; }\n  .toolbar label { font-size:13px; font-weight:600; color:var(--ink); flex-shrink:0; }\n  .toolbar select { font-family:inherit; font-size:13px; color:var(--ink); background:#f7f2ea; border:1px solid var(--line); border-radius:8px; padding:5px 8px; min-width:120px; max-width:60%; }\n  .result-count { margin-left:auto; font-size:12px; color:var(--ink-2); white-space:nowrap; }\n  .grid { display:flex; flex-wrap:wrap; margin:5px -4px 0; }\n  .card { width:calc(20% - 8px); margin:4px; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(90,40,20,.08); border:1px solid var(--line); display:flex; flex-direction:column; }\n  .card.hide { display:none; }\n  @media (max-width:1100px) { .card { width:calc(25% - 8px); } }\n  @media (max-width:860px)  { .card { width:calc(33.333% - 8px); } }\n  @media (max-width:640px)  { .card { width:calc(50% - 8px); } }\n  .media { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:100px; padding:0; border:0; font-family:inherit; background:#fff; cursor:pointer; overflow:hidden; text-decoration:none; }\n  .media img { max-width:100%; max-height:100%; width:auto; height:auto; display:block; background:#fff; transition:transform .25s ease; }\n  .media:hover img, .media:active img { transform:scale(1.05); }\n  .media.noimg { background:#faf6ef; color:var(--ink-2); font-size:11px; text-align:center; padding:6px; }\n  .vid-tag { position:absolute; right:4px; top:4px; background:rgba(198,40,40,.9); color:#fff; font-size:9.5px; line-height:1; padding:3px 6px; border-radius:99px; pointer-events:none; }\n  .info { padding:5px 7px 7px; display:flex; flex-direction:column; gap:2px; flex:1; }\n  .name { font-size:12px; font-weight:700; line-height:1.3; color:var(--ink); }\n  .bottom-row { margin-top:auto; padding-top:4px; display:flex; align-items:center; justify-content:space-between; gap:4px; border-top:1px dashed var(--line); }\n  .price { font-size:15px; font-weight:800; color:var(--red); line-height:1.1; white-space:nowrap; }\n  .price .cur { font-size:10px; font-weight:700; margin-right:1px; }\n  .price .unit { font-size:10px; font-weight:500; color:var(--ink-2); margin-left:1px; }\n  .sel-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .btn-buy { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid var(--red); color:var(--red); background:#fff; border-radius:99px; padding:6px 14px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; user-select:none; }\n  .btn-buy .t-done { display:none; }\n  .sel-chk:checked ~ .info .btn-buy { background:var(--red); color:#fff; }\n  .sel-chk:checked ~ .info .btn-buy .t-buy { display:none; }\n  .sel-chk:checked ~ .info .btn-buy .t-done { display:inline; }\n  .qty-row { display:none; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); font-size:12px; color:var(--ink-2); }\n  .sel-chk:checked ~ .info .qty-row { display:flex; }\n  article:has(.sel-chk:checked) { border-color:var(--red); box-shadow:0 0 0 1px var(--red) inset; }\n  .qty-label { margin-right:auto; }\n  .qty-js { display:inline-flex; align-items:center; gap:8px; }\n  .qty-nojs { display:none; }\n  .qty-btn { width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; font-family:inherit; padding:0; }\n  .qty-num { min-width:22px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .sminus, .splus { display:none; width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; align-items:center; justify-content:center; }\n  .snum { display:none; min-width:24px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr:checked + .sminus, .qr:checked + .sminus + .snum, .qr:checked + .sminus + .snum + .splus { display:inline-flex; }\n  .cart-bar { position:sticky; top:0; z-index:95; margin-top:8px; display:flex; flex-direction:column; gap:4px; padding:8px 12px; background:rgba(255,255,255,.97); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }\n  .cart-tip { font-size:12px; color:var(--ink-2); text-align:center; }\n  .cart-tip b { color:var(--red); }\n  .cart-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }\n  .cart-info { font-size:14px; color:var(--ink); }\n  .cart-info b { color:var(--red); font-size:16px; }\n  .btn-done { border:0; background:linear-gradient(135deg,var(--red),#e0452b); color:#fff; border-radius:99px; padding:12px 30px; font-size:16px; font-weight:700; font-family:inherit; cursor:pointer; box-shadow:0 3px 10px rgba(198,40,40,.3); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }\n  .nojs-done { display:none; }\n  #nojs-hint { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .nojs-panel { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:300; background:rgba(0,0,0,.8); align-items:center; justify-content:center; padding:20px; }\n  #nojs-hint:checked ~ .nojs-panel { display:flex; }\n  .nojs-card { background:#fff; border-radius:14px; padding:18px 16px; max-width:320px; text-align:center; font-size:14px; color:var(--ink); line-height:1.7; }\n  .nojs-card b { color:var(--red); }\n  .nojs-close { display:inline-block; margin-top:12px; background:var(--red); color:#fff; border-radius:99px; padding:8px 26px; font-weight:700; cursor:pointer; }\n  .foot { margin-top:14px; text-align:center; font-size:12px; color:var(--ink-2); line-height:1.8; padding:0 8px; }\n  .modal { position:fixed; top:0; left:0; right:0; bottom:0; z-index:200; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.85); padding:14px; }\n  .modal.open { display:flex; }\n  .modal-box { position:relative; width:100%; max-width:430px; display:flex; flex-direction:column; align-items:center; }\n  .modal-close { position:absolute; top:6px; right:6px; z-index:2; width:36px; height:36px; border-radius:50%; border:0; background:#eee; color:#333; font-size:20px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }\n  .done-box { background:#fff; border-radius:14px; padding:18px 16px 16px; width:100%; max-width:430px; align-items:stretch; }\n  .done-title { font-size:16px; font-weight:700; color:var(--red); text-align:center; margin-bottom:8px; }\n  .done-tip { font-size:14px; color:var(--ink); text-align:center; margin-bottom:10px; }\n  .done-tip b { color:var(--red); }\n  #done-text { width:100%; min-height:150px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; line-height:1.6; color:var(--ink); background:#faf6ef; font-family:inherit; resize:none; box-sizing:border-box; }\n  /* 纯 CSS 大图/视频预览（不依赖脚本，点击商品图即放大） */\n  .lb-mask, .lb-close, .lb-video, .lb-cap { display:none; }\n  .lb-mask { text-decoration:none; }\n  .lb-close { position:fixed; top:14px; right:14px; z-index:170; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; font-size:20px; line-height:1; text-decoration:none; align-items:center; justify-content:center; }\n  .lb-cap { position:fixed; left:0; right:0; bottom:20px; z-index:165; text-align:center; color:#fff; font-size:14px; font-weight:600; padding:0 16px; text-shadow:0 1px 4px rgba(0,0,0,.6); }\n  .lb-cap a { color:#ffd9a8; font-size:12.5px; font-weight:400; text-decoration:underline; }\n  .lb-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .lb-mask { cursor:pointer; }\n  .lb-close { cursor:pointer; }\n  .lb-chk:checked ~ .lb-mask { display:block; position:fixed; left:0; top:0; right:0; bottom:0; z-index:150; background:rgba(0,0,0,.86); }\n  .lb-chk:checked ~ .lb-close { display:flex; }\n  .lb-chk:checked ~ .lb-cap { display:block; }\n  .lb-chk:checked ~ .media { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:160; width:auto; height:auto; max-width:92vw; max-height:74vh; background:transparent; overflow:visible; }\n  .lb-chk:checked ~ .media img { max-width:92vw; max-height:74vh; width:auto; height:auto; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }\n  .lb-chk:checked ~ .media.noimg { background:#222; color:#fff; font-size:15px; padding:40px 24px; border-radius:12px; }\n  .lb-chk:checked ~ .media .vid-tag { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .media { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-video { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:161; max-width:92vw; max-height:70vh; width:auto; height:auto; background:#000; border-radius:10px; }\n";
+var PRE_GRID = "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<title>烟花报价单（选购版）<\/title>\n<style>\n  :root { --red:#c62828; --red-deep:#8e1b1b; --gold:#d4a017; --bg:#f6f1ea; --card:#fff; --ink:#2b2320; --ink-2:#6b5f58; --line:#e9dfd2; --shadow:0 6px 22px rgba(90,40,20,.10); }\n  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }\n  html,body { margin:0; padding:0; }\n  body { font-family:\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",\"Noto Sans SC\",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; padding-bottom:100px; }\n  .wrap { max-width:1180px; margin:0 auto; padding:0 10px 28px; }\n  header { background:linear-gradient(160deg,var(--red) 0%,var(--red-deep) 100%); color:#fff; padding:16px 14px 20px; text-align:center; position:relative; overflow:hidden; }\n  header::after { content:\"\"; position:absolute; left:0; right:0; bottom:0; height:5px; background:repeating-linear-gradient(90deg,var(--gold) 0 18px,transparent 18px 36px); opacity:.8; }\n  header h1 { margin:0; font-size:20px; letter-spacing:2px; font-weight:700; }\n  header .sub { margin-top:4px; font-size:12px; color:#ffe9c4; letter-spacing:.5px; }\n  .marquee { overflow:hidden; background:#fff4d6; border-bottom:1px solid #f0d58a; white-space:nowrap; }\n  .marquee-track { display:inline-block; white-space:nowrap; padding:8px 0; animation:marquee-move 14s linear infinite; }\n  .mq-item { display:inline-block; padding-right:60px; font-size:14px; font-weight:700; color:#a03a00; }\n  .mq-item b { color:var(--red); }\n  @keyframes marquee-move { from { transform:translateX(0); } to { transform:translateX(-50%); } }\n  .noscript-tip { background:#fff4d6; color:#7a4a00; border-bottom:1px solid #f0d58a; padding:12px 14px; font-size:13.5px; line-height:1.65; text-align:center; }\n  .toolbar { display:flex; align-items:center; gap:8px; margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:7px 10px; }\n  .toolbar label { font-size:13px; font-weight:600; color:var(--ink); flex-shrink:0; }\n  .toolbar select { font-family:inherit; font-size:13px; color:var(--ink); background:#f7f2ea; border:1px solid var(--line); border-radius:8px; padding:5px 8px; min-width:120px; max-width:60%; }\n  .result-count { margin-left:auto; font-size:12px; color:var(--ink-2); white-space:nowrap; }\n  .grid { display:flex; flex-wrap:wrap; margin:5px -4px 0; }\n  .card { width:calc(20% - 8px); margin:4px; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(90,40,20,.08); border:1px solid var(--line); display:flex; flex-direction:column; }\n  .card.hide { display:none; }\n  @media (max-width:1100px) { .card { width:calc(25% - 8px); } }\n  @media (max-width:860px)  { .card { width:calc(33.333% - 8px); } }\n  @media (max-width:640px)  { .card { width:calc(50% - 8px); } }\n  .media { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:100px; padding:0; border:0; font-family:inherit; background:#fff; cursor:pointer; overflow:hidden; text-decoration:none; }\n  .media img { max-width:100%; max-height:100%; width:auto; height:auto; display:block; background:#fff; transition:transform .25s ease; }\n  .media:hover img, .media:active img { transform:scale(1.05); }\n  .media.noimg { background:#faf6ef; color:var(--ink-2); font-size:11px; text-align:center; padding:6px; }\n  .vid-tag { position:absolute; right:4px; top:4px; background:rgba(198,40,40,.9); color:#fff; font-size:9.5px; line-height:1; padding:3px 6px; border-radius:99px; pointer-events:none; }\n  .info { padding:5px 7px 7px; display:flex; flex-direction:column; gap:2px; flex:1; }\n  .name { font-size:12px; font-weight:700; line-height:1.3; color:var(--ink); }\n  .bottom-row { margin-top:auto; padding-top:4px; display:flex; align-items:center; justify-content:space-between; gap:4px; border-top:1px dashed var(--line); }\n  .price { font-size:15px; font-weight:800; color:var(--red); line-height:1.1; white-space:nowrap; }\n  .price .cur { font-size:10px; font-weight:700; margin-right:1px; }\n  .price .unit { font-size:10px; font-weight:500; color:var(--ink-2); margin-left:1px; }\n  .sel-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .btn-buy { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid var(--red); color:var(--red); background:#fff; border-radius:99px; padding:6px 14px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; user-select:none; }\n  .btn-buy .t-done { display:none; }\n  .sel-chk:checked ~ .info .btn-buy { background:var(--red); color:#fff; }\n  .sel-chk:checked ~ .info .btn-buy .t-buy { display:none; }\n  .sel-chk:checked ~ .info .btn-buy .t-done { display:inline; }\n  .qty-row { display:none; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); font-size:12px; color:var(--ink-2); }\n  .sel-chk:checked ~ .info .qty-row { display:flex; }\n  article:has(.sel-chk:checked) { border-color:var(--red); box-shadow:0 0 0 1px var(--red) inset; }\n  .qty-label { margin-right:auto; }\n  .qty-js { display:inline-flex; align-items:center; gap:8px; }\n  .qty-nojs { display:none; }\n  .qty-btn { width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; font-family:inherit; padding:0; }\n  .qty-num { min-width:22px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .sminus, .splus { display:none; width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; align-items:center; justify-content:center; }\n  .snum { display:none; min-width:24px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr:checked + .sminus, .qr:checked + .sminus + .snum, .qr:checked + .sminus + .snum + .splus { display:inline-flex; }\n  .cart-bar { position:sticky; top:0; z-index:95; margin-top:8px; display:flex; flex-direction:column; gap:4px; padding:8px 12px; background:rgba(255,255,255,.97); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }\n  .cart-tip { font-size:12px; color:var(--ink-2); text-align:center; }\n  .cart-tip b { color:var(--red); }\n  .cart-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }\n  .cart-info { font-size:14px; color:var(--ink); }\n  .cart-info b { color:var(--red); font-size:16px; }\n  .btn-done { border:0; background:linear-gradient(135deg,var(--red),#e0452b); color:#fff; border-radius:99px; padding:12px 30px; font-size:16px; font-weight:700; font-family:inherit; cursor:pointer; box-shadow:0 3px 10px rgba(198,40,40,.3); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }\n  .nojs-done { display:none; }\n  #nojs-hint { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .nojs-panel { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:300; background:rgba(0,0,0,.8); align-items:center; justify-content:center; padding:20px; }\n  #nojs-hint:checked ~ .nojs-panel { display:flex; }\n  .nojs-card { background:#fff; border-radius:14px; padding:18px 16px; max-width:320px; text-align:center; font-size:14px; color:var(--ink); line-height:1.7; }\n  .nojs-card b { color:var(--red); }\n  .nojs-close { display:inline-block; margin-top:12px; background:var(--red); color:#fff; border-radius:99px; padding:8px 26px; font-weight:700; cursor:pointer; }\n  .foot { margin-top:14px; text-align:center; font-size:12px; color:var(--ink-2); line-height:1.8; padding:0 8px; }\n  .modal { position:fixed; top:0; left:0; right:0; bottom:0; z-index:200; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.85); padding:14px; }\n  .modal.open { display:flex; }\n  .modal-box { position:relative; width:100%; max-width:430px; display:flex; flex-direction:column; align-items:center; }\n  .modal-close { position:absolute; top:6px; right:6px; z-index:2; width:36px; height:36px; border-radius:50%; border:0; background:#eee; color:#333; font-size:20px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }\n  .done-box { background:#fff; border-radius:14px; padding:18px 16px 16px; width:100%; max-width:430px; align-items:stretch; }\n  .done-title { font-size:16px; font-weight:700; color:var(--red); text-align:center; margin-bottom:8px; }\n  .done-tip { font-size:14px; color:var(--ink); text-align:center; margin-bottom:10px; }\n  .done-tip b { color:var(--red); }\n  #done-text { width:100%; min-height:150px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; line-height:1.6; color:var(--ink); background:#faf6ef; font-family:inherit; resize:none; box-sizing:border-box; }\n  /* 纯 CSS 大图/视频预览（不依赖脚本，点击商品图即放大） */\n  .lb-mask, .lb-close, .lb-video, .lb-cap { display:none; }\n  .lb-mask { text-decoration:none; }\n  .lb-close { position:fixed; top:14px; right:14px; z-index:170; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; font-size:20px; line-height:1; text-decoration:none; align-items:center; justify-content:center; }\n  .lb-cap { position:fixed; left:0; right:0; bottom:20px; z-index:165; text-align:center; color:#fff; font-size:14px; font-weight:600; padding:0 16px; text-shadow:0 1px 4px rgba(0,0,0,.6); }\n  .lb-cap a { color:#ffd9a8; font-size:12.5px; font-weight:400; text-decoration:underline; }\n  .lb-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .lb-mask { cursor:pointer; }\n  .lb-close { cursor:pointer; }\n  .lb-chk:checked ~ .lb-mask { display:block; position:fixed; left:0; top:0; right:0; bottom:0; z-index:150; background:rgba(0,0,0,.86); }\n  .lb-chk:checked ~ .lb-close { display:flex; }\n  .lb-chk:checked ~ .lb-cap { display:block; }\n  .lb-chk:checked ~ .media { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:160; width:auto; height:auto; max-width:92vw; max-height:74vh; background:transparent; overflow:visible; }\n  .lb-chk:checked ~ .media img { max-width:92vw; max-height:74vh; width:auto; height:auto; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }\n  .lb-chk:checked ~ .media.noimg { background:#222; color:#fff; font-size:15px; padding:40px 24px; border-radius:12px; }\n  .lb-chk:checked ~ .media .vid-tag { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .media { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-video { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:161; max-width:92vw; max-height:70vh; width:auto; height:auto; background:#000; border-radius:10px; }\n<\/style>\n<noscript><style>.cart-info{display:none}.cart-row{justify-content:center}.btn-done#btn-done{display:none}.nojs-done{display:inline-flex}.qty-js{display:none}.qty-nojs{display:inline-flex;align-items:center;gap:8px}<\/style><\/noscript>\n<\/head>\n<body>\n<noscript>\n  <div class=\"noscript-tip\">\n    当前是文件预览：选购、选数量可以点，但「选好了」复制清单需要在手机浏览器里打开。<br>\n    请点右上角「…」→「用其他浏览器打开」→ 选择手机浏览器（如 vivo 浏览器 / Chrome）。\n  <\/div>\n<\/noscript>\n\n<header>\n  <h1>烟花报价单<\/h1>\n  <div class=\"sub\">2026年烟花价格表 · 共 112 款 · 点击商品看大图/视频<\/div>\n<\/header>\n<div class=\"marquee\" aria-label=\"购买联系方式\">\n  <div class=\"marquee-track\">\n    <span class=\"mq-item\">购买请添加微信：<b class=\"mq-name\">nuyoah<\/b>，微信号：<b class=\"mq-id\">nuyoah2222<\/b><\/span>\n    <span class=\"mq-item\">购买请添加微信：<b class=\"mq-name\">nuyoah<\/b>，微信号：<b class=\"mq-id\">nuyoah2222<\/b><\/span>\n  <\/div>\n<\/div>\n\n<div class=\"wrap\">\n  <div class=\"cart-bar\" id=\"cart-bar\">\n    <div class=\"cart-tip\">选好后点「选好了」复制清单，发送给微信：<b id=\"tip-wechat\"><\/b><\/div>\n    <div class=\"cart-row\">\n      <div class=\"cart-info\">已选 <b id=\"cart-count\">0<\/b> 款，共 <b id=\"cart-qty\">0<\/b> 件<\/div>\n      <button class=\"btn-done\" id=\"btn-done\" type=\"button\">选好了<\/button>\n      <label class=\"btn-done nojs-done\" for=\"nojs-hint\">选好了<\/label>\n    <\/div>\n  <\/div>\n\n  <div class=\"toolbar\">\n    <label for=\"price-filter\">价格筛选<\/label>\n    <select id=\"price-filter\">\n      <option value=\"all\">全部（112）<\/option>\n      <option value=\"a\">20元及以下（40）<\/option>\n      <option value=\"b\">21–100元（34）<\/option>\n      <option value=\"c\">101–500元（26）<\/option>\n      <option value=\"d\">500元以上（12）<\/option>\n    <\/select>\n    <div class=\"result-count\" id=\"result-count\">共 112 款<\/div>\n  <\/div>\n\n  <main>\n  <div class=\"grid\" id=\"product-grid\">";
+var POST_GRID = "\n  <\/div>\n  <\/main>\n\n  <div class=\"foot\">\n    <div>价格与图示均来自《2026年nuyoah烟花价格表（新）》；报价以最终确认为准，运费及其他细节请联系商家。<\/div>\n  <\/div>\n<\/div>\n<input type=\"checkbox\" id=\"nojs-hint\">\n<div class=\"nojs-panel\">\n  <div class=\"nojs-card\">\n    当前是微信文件预览，无法自动复制清单。<br>\n    请点右上角「…」→<b>用其他浏览器打开<\/b>→ 选手机浏览器，<br>\n    打开后再点「选好了」，即可复制清单发送给微信：<b id=\"nojs-wechat\">xxx<\/b>。<br>\n    <label class=\"nojs-close\" for=\"nojs-hint\">知道了<\/label>\n  <\/div>\n<\/div>\n\n<div class=\"modal\" id=\"done-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"选购清单\">\n  <div class=\"modal-box\">\n    <div class=\"done-box\">\n      <button class=\"modal-close\" id=\"done-close\" aria-label=\"关闭\">✕<\/button>\n      <div class=\"done-title\" id=\"done-title\">已复制到剪贴板<\/div>\n      <div class=\"done-tip\">请把清单发送给微信：<b id=\"done-wechat\"><\/b><\/div>\n      <textarea id=\"done-text\" readonly><\/textarea>\n    <\/div>\n  <\/div>\n<\/div>\n\n<script>\n/* 微信名 / 微信号（由 config.json 生成） */\nvar WECHAT_NAME = \"nuyoah\";\nvar WECHAT_ID = \"nuyoah2222\";\n\n(function () {\n  /* ===== 价格筛选 ===== */\n  var select = document.getElementById(\"price-filter\");\n  var cards = document.querySelectorAll(\".card\");\n  var countEl = document.getElementById(\"result-count\");\n  function cls(n) { return n <= 20 ? \"a\" : n <= 100 ? \"b\" : n <= 500 ? \"c\" : \"d\"; }\n  function applyFilter(v) {\n    var shown = 0;\n    for (var j = 0; j < cards.length; j++) {\n      var ok = v === \"all\" || cls(parseInt(cards[j].getAttribute(\"data-price\"), 10)) === v;\n      cards[j].className = ok ? \"card\" : \"card hide\";\n      if (ok) shown++;\n    }\n    if (countEl) countEl.textContent = \"共 \" + shown + \" 款\";\n  }\n  select.addEventListener(\"change\", function () { applyFilter(this.value); });\n\n  /* ===== 选购 / 清单 ===== */\n  var grid = document.getElementById(\"product-grid\");\n  var cartBar = document.getElementById(\"cart-bar\");\n  var cartCount = document.getElementById(\"cart-count\");\n  var cartQty = document.getElementById(\"cart-qty\");\n  var doneModal = document.getElementById(\"done-modal\");\n  var doneClose = document.getElementById(\"done-close\");\n  var doneTitle = document.getElementById(\"done-title\");\n  var doneText = document.getElementById(\"done-text\");\n  var CONTACT = WECHAT_NAME + \"（微信号：\" + WECHAT_ID + \"）\";\n  var doneWechat = document.getElementById(\"done-wechat\");\n  var tipWechat = document.getElementById(\"tip-wechat\");\n  if (doneWechat) doneWechat.textContent = CONTACT;\n  if (tipWechat) tipWechat.textContent = CONTACT;\n  var nojsWechat = document.getElementById(\"nojs-wechat\");\n  if (nojsWechat) nojsWechat.textContent = CONTACT;\n  var mqNames = document.querySelectorAll(\".mq-name\");\n  var mqIds = document.querySelectorAll(\".mq-id\");\n  for (var mq = 0; mq < mqNames.length; mq++) mqNames[mq].textContent = WECHAT_NAME;\n  for (var mq2 = 0; mq2 < mqIds.length; mq2++) mqIds[mq2].textContent = WECHAT_ID;\n\n  function getCard(el) {\n    while (el && el !== grid) {\n      if (el.className && (\" \" + el.className + \" \").indexOf(\" card \") > -1) return el;\n      el = el.parentNode;\n    }\n    return null;\n  }\n  function checked(card) {\n    var c = card.querySelector(\".sel-chk\");\n    return !!(c && c.checked);\n  }\n  function cardQty(card) {\n    var el = card.querySelector(\".qty-num\");\n    var n = parseInt(el ? el.textContent : \"1\", 10);\n    if (isNaN(n) || n < 1) n = 1;\n    return n;\n  }\n  function updateCart() {\n    var all = grid.querySelectorAll(\".card\");\n    var kinds = 0, qty = 0;\n    for (var i = 0; i < all.length; i++) {\n      if (checked(all[i])) { kinds++; qty += cardQty(all[i]); }\n    }\n    cartCount.textContent = String(kinds);\n    cartQty.textContent = String(qty);\n  }\n  grid.addEventListener(\"change\", function (e) {\n    var t = e.target;\n    if (!getCard(t)) return;\n    updateCart();\n  });\n  grid.addEventListener(\"click\", function (e) {\n    var t = e.target;\n    var cls = \" \" + (t.className || \"\") + \" \";\n    var plus = cls.indexOf(\" qty-plus \") > -1;\n    var minus = cls.indexOf(\" qty-minus \") > -1;\n    if (!plus && !minus) return;\n    var c = getCard(t);\n    if (!c) return;\n    var el = c.querySelector(\".qty-num\");\n    var n = cardQty(c) + (plus ? 1 : -1);\n    if (n < 1) n = 1;\n    if (n > 999) n = 999;\n    el.textContent = String(n);\n    var chk = c.querySelector(\".sel-chk\");\n    if (chk) chk.checked = true;\n    updateCart();\n  });\n  updateCart();\n\n  function buildListText() {\n    var all = grid.querySelectorAll(\".card\");\n    var lines = [\"烟花报价单选购清单\"];\n    var idx = 0;\n    for (var i = 0; i < all.length; i++) {\n      if (!checked(all[i])) continue;\n      idx++;\n      lines.push(idx + \". \" + all[i].querySelector(\".name\").textContent + \" × \" + cardQty(all[i]));\n    }\n    return lines.join(\"\\n\");\n  }\n  function fallbackCopy(text) {\n    try {\n      var ta = document.createElement(\"textarea\");\n      ta.value = text;\n      ta.style.position = \"fixed\";\n      ta.style.top = \"-1000px\";\n      ta.style.opacity = \"0\";\n      document.body.appendChild(ta);\n      ta.focus();\n      ta.select();\n      try { ta.setSelectionRange(0, 99999); } catch (e) {}\n      var ok = document.execCommand(\"copy\");\n      document.body.removeChild(ta);\n      return ok;\n    } catch (e) { return false; }\n  }\n  function showDone(ok, text) {\n    doneText.value = text;\n    doneTitle.textContent = ok ? \"已复制到剪贴板\" : \"自动复制失败，请长按下方文字手动复制\";\n    if (!ok) {\n      try { doneText.focus(); doneText.select(); } catch (e) {}\n    }\n    doneModal.className = \"modal open\";\n    document.body.style.overflow = \"hidden\";\n  }\n  document.getElementById(\"btn-done\").addEventListener(\"click\", function () {\n    var text = buildListText();\n    if (text === \"烟花报价单选购清单\") return;\n    if (navigator.clipboard && navigator.clipboard.writeText) {\n      navigator.clipboard.writeText(text).then(function () {\n        showDone(true, text);\n      }, function () {\n        var ok = fallbackCopy(text);\n        showDone(ok, text);\n      });\n    } else {\n      var ok = fallbackCopy(text);\n      showDone(ok, text);\n    }\n  });\n  doneClose.addEventListener(\"click\", function () {\n    doneModal.className = \"modal\";\n    document.body.style.overflow = \"\";\n  });\n  doneModal.addEventListener(\"click\", function (e) {\n    if (e.target === doneModal) { doneModal.className = \"modal\"; document.body.style.overflow = \"\"; }\n  });\n  document.addEventListener(\"keydown\", function (e) {\n    if ((e.key === \"Escape\" || e.keyCode === 27) && doneModal.className.indexOf(\"open\") > -1) {\n      doneModal.className = \"modal\"; document.body.style.overflow = \"\";\n    }\n  });\n\n  /* 大图/视频弹层：与手机返回手势配合，并控制视频暂停 */\n  function pauseAllVideos() {\n    var vs = document.querySelectorAll(\".lb-video\");\n    for (var vi = 0; vi < vs.length; vi++) {\n      try { vs[vi].pause(); } catch (e) {}\n    }\n  }\n  function closeAllLights() {\n    var cs = document.querySelectorAll(\".lb-chk\");\n    for (var ci = 0; ci < cs.length; ci++) cs[ci].checked = false;\n    pauseAllVideos();\n  }\n  function findCard(el) {\n    while (el && el.nodeType === 1) {\n      if (el.className && (\" \" + el.className + \" \").indexOf(\" card \") > -1) return el;\n      el = el.parentNode;\n    }\n    return null;\n  }\n  var lbPushed = false;\n  document.addEventListener(\"click\", function (e) {\n    var t = e.target;\n    var cls = \" \" + (t.className || \"\") + \" \";\n    if (cls.indexOf(\" media \") > -1) {\n      var card = findCard(t);\n      if (!card) return;\n      var chk = card.querySelector(\".lb-chk\");\n      if (!chk) return;\n      e.preventDefault();\n      if (chk.checked) {\n        chk.checked = false;\n        pauseAllVideos();\n        if (lbPushed) { lbPushed = false; try { history.back(); } catch (err) {} }\n      } else {\n        closeAllLights();\n        chk.checked = true;\n        try { history.pushState({ lb: 1 }, \"\"); lbPushed = true; } catch (err) { try { location.hash = \"lb\"; lbPushed = true; } catch (e2) { lbPushed = false; } }\n      }\n    } else if (cls.indexOf(\" lb-close \") > -1 || cls.indexOf(\" lb-mask \") > -1) {\n      var card2 = findCard(t);\n      if (!card2) return;\n      var chk2 = card2.querySelector(\".lb-chk\");\n      if (chk2 && chk2.checked) {\n        e.preventDefault();\n        chk2.checked = false;\n        pauseAllVideos();\n        if (lbPushed) { lbPushed = false; try { history.back(); } catch (err) {} }\n      }\n    }\n  });\n  window.addEventListener(\"popstate\", function () {\n    closeAllLights();\n    lbPushed = false;\n  });\n  window.addEventListener(\"hashchange\", function () {\n    closeAllLights();\n    lbPushed = false;\n  });\n})();\n<\/script>\n<\/body>\n<\/html>\n";
+var VIEW_EXTRA_CSS = "\n  .card:target .lb-mask { display:block; position:fixed; left:0; top:0; right:0; bottom:0; z-index:150; background:rgba(0,0,0,.86); }\n  .card:target .lb-close { display:flex; }\n  .card:target .lb-cap { display:block; }\n  .card:target .media { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:160; width:auto; height:auto; max-width:92vw; max-height:74vh; background:transparent; overflow:visible; display:flex; }\n  .card:target .media img { max-width:92vw; max-height:74vh; width:auto; height:auto; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }\n  .card:target .media.noimg { background:#222; color:#fff; font-size:15px; padding:40px 24px; border-radius:12px; }\n  .card:target .media .vid-tag { display:none; }\n  .card[data-vid=\"1\"] .lb-mask { pointer-events:none; }\n  .card[data-vid=\"1\"] .lb-video { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-video { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:161; max-width:92vw; max-height:70vh; width:auto; height:auto; background:#000; border-radius:10px; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-mask { display:block; position:fixed; left:0; top:0; right:0; bottom:0; z-index:150; background:rgba(0,0,0,.86); }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-cap { display:block; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .media { display:none; }\n";
+var VIEW_SCRIPTS = "<script>\n(function () {\n  var select = document.getElementById(\"price-filter\");\n  var cards = document.querySelectorAll(\".card\");\n  var countEl = document.getElementById(\"result-count\");\n  function cls(n) { return n <= 20 ? \"a\" : n <= 100 ? \"b\" : n <= 500 ? \"c\" : \"d\"; }\n  function applyFilter(v) {\n    var shown = 0;\n    for (var j = 0; j < cards.length; j++) {\n      var ok = v === \"all\" || cls(parseInt(cards[j].getAttribute(\"data-price\"), 10)) === v;\n      cards[j].className = ok ? \"card\" : \"card hide\";\n      if (ok) shown++;\n    }\n    if (countEl) countEl.textContent = \"共 \" + shown + \" 款\";\n  }\n  if (select) select.addEventListener(\"change\", function () { applyFilter(this.value); });\n  /* 大图/视频弹层：与手机返回手势配合，并控制视频暂停 */\n  function pauseAllVideos() {\n    var vs = document.querySelectorAll(\".lb-video\");\n    for (var vi = 0; vi < vs.length; vi++) {\n      try { vs[vi].pause(); } catch (e) {}\n    }\n  }\n  function closeAllLights() {\n    var cs = document.querySelectorAll(\".lb-chk\");\n    for (var ci = 0; ci < cs.length; ci++) cs[ci].checked = false;\n    pauseAllVideos();\n  }\n  function findCard(el) {\n    while (el && el.nodeType === 1) {\n      if (el.className && (\" \" + el.className + \" \").indexOf(\" card \") > -1) return el;\n      el = el.parentNode;\n    }\n    return null;\n  }\n  var lbPushed = false;\n  document.addEventListener(\"click\", function (e) {\n    var t = e.target;\n    var cls = \" \" + (t.className || \"\") + \" \";\n    if (cls.indexOf(\" media \") > -1) {\n      var card = findCard(t);\n      if (!card) return;\n      var chk = card.querySelector(\".lb-chk\");\n      if (!chk) return;\n      e.preventDefault();\n      if (chk.checked) {\n        chk.checked = false;\n        pauseAllVideos();\n        if (lbPushed) { lbPushed = false; try { history.back(); } catch (err) {} }\n      } else {\n        closeAllLights();\n        chk.checked = true;\n        try { history.pushState({ lb: 1 }, \"\"); lbPushed = true; } catch (err) { try { location.hash = \"lb\"; lbPushed = true; } catch (e2) { lbPushed = false; } }\n      }\n    } else if (cls.indexOf(\" lb-close \") > -1 || cls.indexOf(\" lb-mask \") > -1) {\n      var card2 = findCard(t);\n      if (!card2) return;\n      var chk2 = card2.querySelector(\".lb-chk\");\n      if (chk2 && chk2.checked) {\n        e.preventDefault();\n        chk2.checked = false;\n        pauseAllVideos();\n        if (lbPushed) { lbPushed = false; try { history.back(); } catch (err) {} }\n      }\n    }\n  });\n  window.addEventListener(\"popstate\", function () {\n    closeAllLights();\n    lbPushed = false;\n  });\n  window.addEventListener(\"hashchange\", function () {\n    closeAllLights();\n    lbPushed = false;\n  });\n})();\n<\/script>\n<script>window.addEventListener(\"hashchange\",function(){var vs=document.querySelectorAll(\".lb-video\");for(var i=0;i<vs.length;i++){try{vs[i].pause();}catch(e){}}});<\/script>";
+
+var products = [];
+var cfg = { name: localStorage.getItem('qg_name') || '', id: localStorage.getItem('qg_id') || '' };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function parsePrice(raw){
+  raw = String(raw==null?'':raw).replace(/块/g,'').trim();
+  var m = raw.match(/^(\d+)\s*(.*)$/);
+  if(!m) return { num: 0, unit: raw };
+  return { num: parseInt(m[1],10), unit: m[2].trim() };
+}
+
+/* ============ 标签切换 ============ */
+document.querySelectorAll('.nav button').forEach(function(b){
+  b.onclick = function(){
+    document.querySelectorAll('.nav button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+    $('page'+b.getAttribute('data-tab')).classList.add('active');
+    if (b.getAttribute('data-tab')==='3') renderLinksIfAny();
+  };
+});
+
+/* ============ ZIP 解压 ============ */
+async function inflateRaw(u8){
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压 xlsx，请用新版 Chrome / 系统浏览器');
+  var ds = new DecompressionStream('deflate-raw');
+  var stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzip(buf){
+  var dv = new DataView(buf), u8 = new Uint8Array(buf);
+  var eocd = -1;
+  for (var i = u8.length-22; i >= Math.max(0, u8.length-70000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 xlsx 文件');
+  var count = dv.getUint16(eocd+10, true);
+  var off = dv.getUint32(eocd+16, true);
+  var dec = new TextDecoder('utf-8');
+  var files = {};
+  for (var k = 0; k < count; k++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    var method = dv.getUint16(off+10, true);
+    var csize = dv.getUint32(off+20, true);
+    var nlen = dv.getUint16(off+28, true);
+    var elen = dv.getUint16(off+30, true);
+    var clen = dv.getUint16(off+32, true);
+    var loff = dv.getUint32(off+42, true);
+    var name = dec.decode(u8.subarray(off+46, off+46+nlen));
+    var lnlen = dv.getUint16(loff+26, true);
+    var lelen = dv.getUint16(loff+28, true);
+    var dstart = loff+30+lnlen+lelen;
+    var comp = u8.subarray(dstart, dstart+csize);
+    var data = null;
+    if (method === 0) data = comp;
+    else if (method === 8) { try { data = await inflateRaw(comp); } catch(e) { data = null; } }
+    if (data) files[name] = data;
+    off += 46 + nlen + elen + clen;
+  }
+  return files;
+}
+function xmlOf(u8){ return new DOMParser().parseFromString(new TextDecoder('utf-8').decode(u8), 'application/xml'); }
+function txt(u8){ return new TextDecoder('utf-8').decode(u8); }
+function bytesToDataURL(u8, ext){
+  var mime = ext==='.png' ? 'image/png' : 'image/jpeg';
+  var bin = '';
+  for (var i = 0; i < u8.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
+  }
+  return 'data:' + mime + ';base64,' + btoa(bin);
+}
+function resolvePath(baseDir, target){
+  if (target.charAt(0) === '/') return target.slice(1);
+  var parts = (baseDir + '/' + target).split('/');
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (!parts[i] || parts[i] === '.') continue;
+    if (parts[i] === '..') out.pop(); else out.push(parts[i]);
+  }
+  return out.join('/');
+}
+function readRels(files, relsPath){
+  var map = {};
+  if (!files[relsPath]) return map;
+  var doc = xmlOf(files[relsPath]);
+  var rs = doc.getElementsByTagName('Relationship');
+  for (var i = 0; i < rs.length; i++) {
+    map[rs[i].getAttribute('Id')] = rs[i].getAttribute('Target');
+  }
+  return map;
+}
+
+/* 把 dataURL 压缩到最大边 maxDim 的 jpeg */
+function compressDataURL(dataURL, maxDim, quality){
+  return new Promise(function(resolve){
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var sw = img.naturalWidth, sh = img.naturalHeight;
+        var scale = Math.min(1, maxDim / Math.max(sw, sh));
+        var cw = Math.max(1, Math.round(sw*scale)), ch = Math.max(1, Math.round(sh*scale));
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cw,ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        resolve(c.toDataURL('image/jpeg', quality || 0.72));
+      } catch(e) { resolve(dataURL); }
+    };
+    img.onerror = function(){ resolve(dataURL); };
+    img.src = dataURL;
+  });
+}
+
+/* ============ 解析 xlsx ============ */
+async function parseXlsxBuffer(buf){
+  var files = await unzip(buf);
+  // 共享字符串
+  var shared = [];
+  var ssKey = Object.keys(files).find(function(k){ return /sharedStrings\.xml$/i.test(k); });
+  if (ssKey) {
+    var ssDoc = xmlOf(files[ssKey]);
+    var sis = ssDoc.getElementsByTagNameNS('*','si');
+    for (var i = 0; i < sis.length; i++) {
+      var ts = sis[i].getElementsByTagNameNS('*','t');
+      var s = '';
+      for (var j = 0; j < ts.length; j++) s += ts[j].textContent;
+      shared.push(s);
+    }
+  }
+  // 找到第一个 sheet 的路径
+  var sheetPath = null;
+  var wbKey = Object.keys(files).find(function(k){ return /xl\/workbook\.xml$/i.test(k); });
+  var relsWbKey = Object.keys(files).find(function(k){ return /xl\/_rels\/workbook\.xml\.rels$/i.test(k); });
+  if (wbKey) {
+    var wbDoc = xmlOf(files[wbKey]);
+    var sheetEl = wbDoc.getElementsByTagNameNS('*','sheet')[0];
+    if (sheetEl) {
+      var rid = sheetEl.getAttribute('r:id') || sheetEl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+      var wbRels = relsWbKey ? readRels(files, relsWbKey) : {};
+      if (rid && wbRels[rid]) sheetPath = resolvePath('xl', wbRels[rid]);
+    }
+  }
+  if (!sheetPath || !files[sheetPath]) {
+    sheetPath = Object.keys(files).find(function(k){ return /xl\/worksheets\/sheet1\.xml$/i.test(k); });
+  }
+  if (!sheetPath) throw new Error('找不到工作表');
+  var sheetFiles = files;
+  var sheetDir = sheetPath.substring(0, sheetPath.lastIndexOf('/'));
+  var sheetBase = sheetPath.substring(sheetPath.lastIndexOf('/')+1);
+  var sheetRelsPath = sheetDir + '/_rels/' + sheetBase + '.rels';
+  var sheetRels = readRels(sheetFiles, sheetRelsPath);
+
+  // WPS 嵌入单元格图片：cellimages.xml
+  var cellImgByID = {};   // ID -> dataURL
+  var ciKey = Object.keys(files).find(function(k){ return /(^|\/)cellimages\.xml$/i.test(k); });
+  if (ciKey) {
+    var ciRelsKey = ciKey.replace(/([^\/]+)$/, '_rels/$1.rels');
+    var ciRels = readRels(files, ciRelsKey);
+    var ciDir = ciKey.substring(0, ciKey.lastIndexOf('/'));
+    var ciDoc = xmlOf(files[ciKey]);
+    var pics = ciDoc.getElementsByTagNameNS('*','pic');
+    for (var p = 0; p < pics.length; p++) {
+      var cnv = pics[p].getElementsByTagNameNS('*','cNvPr')[0];
+      var blip = pics[p].getElementsByTagNameNS('*','blip')[0];
+      if (!cnv || !blip) continue;
+      var idName = cnv.getAttribute('name');
+      var embed = blip.getAttribute('r:embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed');
+      if (!idName || !embed || !ciRels[embed]) continue;
+      var mediaPath = resolvePath(ciDir, ciRels[embed]);
+      if (files[mediaPath]) {
+        cellImgByID[idName] = bytesToDataURL(files[mediaPath], mediaPath.toLowerCase().slice(-4));
+      }
+    }
+  }
+
+  // 浮动图片：drawing xml
+  var floatByCell = {};
+  var drawingTarget = null;
+  for (var rid in sheetRels) {
+    if (/drawing/i.test(sheetRels[rid])) drawingTarget = resolvePath(sheetDir, sheetRels[rid]);
+  }
+  if (drawingTarget && files[drawingTarget]) {
+    var dBase = drawingTarget.substring(drawingTarget.lastIndexOf('/')+1);
+    var dDir = drawingTarget.substring(0, drawingTarget.lastIndexOf('/'));
+    var dRels = readRels(files, dDir + '/_rels/' + dBase + '.rels');
+    var dDoc = xmlOf(files[drawingTarget]);
+    var anchors = [];
+    var a1 = dDoc.getElementsByTagNameNS('*','twoCellAnchor');
+    var a2 = dDoc.getElementsByTagNameNS('*','oneCellAnchor');
+    for (var q = 0; q < a1.length; q++) anchors.push(a1[q]);
+    for (var q2 = 0; q2 < a2.length; q2++) anchors.push(a2[q2]);
+    for (var a = 0; a < anchors.length; a++) {
+      var from = anchors[a].getElementsByTagNameNS('*','from')[0];
+      var bl = anchors[a].getElementsByTagNameNS('*','blip')[0];
+      if (!from || !bl) continue;
+      var col = parseInt(from.getElementsByTagNameNS('*','col')[0].textContent, 10);
+      var row = parseInt(from.getElementsByTagNameNS('*','row')[0].textContent, 10);
+      var emb = bl.getAttribute('r:embed') || bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed');
+      if (!dRels[emb]) continue;
+      var mp = resolvePath(dDir, dRels[emb]);
+      if (!files[mp]) continue;
+      var colName = String.fromCharCode(65+col);
+      floatByCell[colName + (row+1)] = bytesToDataURL(files[mp], mp.toLowerCase().slice(-4));
+    }
+  }
+
+  // 读取工作表行
+  var sheetDoc = xmlOf(files[sheetPath]);
+  var rows = sheetDoc.getElementsByTagNameNS('*','row');
+  var out = [];
+  function cellVal(c){
+    var t = c.getAttribute('t');
+    var vEl = c.getElementsByTagNameNS('*','v')[0];
+    if (t === 'inlineStr') {
+      var its = c.getElementsByTagNameNS('*','t'); var s='';
+      for (var i=0;i<its.length;i++) s += its[i].textContent;
+      return s;
+    }
+    if (!vEl) return '';
+    if (t === 's') return shared[parseInt(vEl.textContent,10)] || '';
+    return vEl.textContent;
+  }
+  for (var r = 0; r < rows.length; r++) {
+    var rn = parseInt(rows[r].getAttribute('r'), 10);
+    if (!rn || rn < 2) continue;
+    var cells = rows[r].getElementsByTagNameNS('*','c');
+    var vals = {};
+    var dispImgs = {};
+    for (var c = 0; c < cells.length; c++) {
+      var ref = cells[c].getAttribute('r');
+      var col = ref.replace(/[0-9]/g,'');
+      vals[col] = cellVal(cells[c]);
+      var fEl = cells[c].getElementsByTagNameNS('*','f')[0];
+      var fTxt = fEl ? fEl.textContent : '';
+      var m = fTxt.match(/DISPIMG\(\s*"([^"]+)"/);
+      if (m && cellImgByID[m[1]]) dispImgs[col] = cellImgByID[m[1]];
+    }
+    var name = (vals['A']||'').trim();
+    if (!name) continue;
+    var img = dispImgs['C'] || floatByCell['C'+rn] || '';
+    out.push({ name: name, price: (vals['B']||'').trim(), img: img, video: (vals['E']||'').trim() });
+  }
+  return out;
+}
+
+/* ============ 页面交互 ============ */
+var rawProducts = [];
+$('xlsxFile').onchange = async function(e){
+  var file = e.target.files[0];
+  if (!file) return;
+  $('parseStatus').textContent = '正在解析 Excel…（图片多时需要几秒）';
+  try {
+    var buf = await file.arrayBuffer();
+    var list = await parseXlsxBuffer(buf);
+    var ready = [];
+    for (var i = 0; i < list.length; i++) {
+      var im = list[i].img;
+      if (im) im = await compressDataURL(im, 420, 0.72);
+      ready.push({ name: list[i].name, price: list[i].price, img: im, video: list[i].video });
+    }
+    products = ready;
+    $('parseStatus').textContent = '解析成功：共 ' + products.length + ' 款商品（带图片 ' + products.filter(function(p){return !!p.img;}).length + ' 款，带视频 ' + products.filter(function(p){return !!p.video;}).length + ' 款）';
+    $('goProducts').disabled = false;
+    renderProducts();
+  } catch(err) {
+    console.error(err);
+    $('parseStatus').textContent = '解析失败：' + (err && err.message ? err.message : err);
+  }
+};
+$('goProducts').onclick = function(){
+  if (!products.length) return;
+  document.querySelector('.nav button[data-tab="2"]').click();
+};
+
+function renderProducts(){
+  var kw = ($('search').value || '').trim();
+  var list = $('prodList');
+  list.innerHTML = '';
+  var shown = 0;
+  products.forEach(function(p, idx){
+    if (kw && p.name.indexOf(kw) < 0) return;
+    shown++;
+    var div = document.createElement('div');
+    div.className = 'prod';
+    var thumb = document.createElement('label');
+    thumb.className = 'thumb';
+    if (p.img) { var im = document.createElement('img'); im.src = p.img; thumb.appendChild(im); }
+    else thumb.textContent = '加图';
+    var fin = document.createElement('input');
+    fin.type = 'file'; fin.accept = 'image/*'; fin.style.display = 'none';
+    fin.onchange = async function(){
+      if (!fin.files[0]) return;
+      var dataURL = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsDataURL(fin.files[0]); });
+      p.img = await compressDataURL(dataURL, 420, 0.72);
+      renderProducts();
+    };
+    thumb.appendChild(fin);
+    div.appendChild(thumb);
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name; meta.appendChild(nm);
+    var priceIn = document.createElement('input');
+    priceIn.value = p.price; priceIn.placeholder = '销售单价';
+    priceIn.oninput = function(){ p.price = priceIn.value; };
+    meta.appendChild(priceIn);
+    var vidIn = document.createElement('input');
+    vidIn.value = p.video; vidIn.placeholder = '视频链接（可选，.mp4）';
+    vidIn.oninput = function(){ p.video = vidIn.value.trim(); };
+    meta.appendChild(vidIn);
+    div.appendChild(meta);
+    var del = document.createElement('button'); del.className = 'del'; del.textContent = '删除';
+    del.onclick = function(){ if (confirm('删除『' + p.name + '』？')) { products.splice(idx,1); renderProducts(); } };
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+  $('prodCount').textContent = '共 ' + products.length + ' 款' + (kw ? '，筛出 ' + shown + ' 款' : '');
+}
+$('search').oninput = renderProducts;
+$('addProduct').onclick = function(){
+  var name = prompt('新商品名称：');
+  if (!name || !name.trim()) return;
+  name = name.trim();
+  if (products.some(function(p){return p.name===name;})) { alert('已有同名商品'); return; }
+  products.push({ name: name, price: '999', img: '', video: '' });
+  renderProducts();
+};
+
+/* ============ 生成 HTML ============ */
+function cardFull(p, idx){
+  var id = idx + 1;
+  var pr = parsePrice(p.price);
+  var num = pr.num, unit = pr.unit;
+  var img = p.img || '';
+  var vid = (p.video || '').trim();
+  var imgTag = img ? '<img src="' + img + '" alt="' + esc(p.name) + '" loading="lazy">' : '暂无图示';
+  var mediaCls = img ? 'media' : 'media noimg';
+  var vidAttr = vid ? ' data-vid="1"' : '';
+  var vidTag = vid ? '<span class="vid-tag">▶ 视频</span>' : '';
+  var videoEl = vid ? '\n      <video class="lb-video" controls playsinline webkit-playsinline preload="none" poster="' + img + '" src="' + esc(vid) + '"></video>' : '';
+  var priceUnit = unit ? '<span class="unit">/' + esc(unit) + '</span>' : '';
+  var capUnit = unit ? ' /' + esc(unit) : '';
+  var stepper = '';
+  for (var i = 1; i <= 20; i++) {
+    var checkedAttr = i === 1 ? ' checked' : '';
+    var prev = i > 1 ? i - 1 : 1;
+    var next = i < 20 ? i + 1 : 20;
+    stepper += '<input class="qr" type="radio" name="q' + id + '" id="q' + id + '-' + i + '"' + checkedAttr + '><label class="sminus" for="q' + id + '-' + prev + '">−</label><span class="snum">' + i + '</span><label class="splus" for="q' + id + '-' + next + '">+</label>';
+  }
+  return '\n    <article class="card" id="p' + id + '" data-price="' + num + '"' + vidAttr + '>' +
+    '\n      <input class="lb-chk" type="checkbox" id="lb' + id + '" aria-label="查看' + esc(p.name) + '大图">' +
+    '\n      <input class="sel-chk" type="checkbox" id="sel' + id + '" aria-label="选购' + esc(p.name) + '">' +
+    '\n      <label class="' + mediaCls + '" for="lb' + id + '" aria-label="查看' + esc(p.name) + '大图">' + imgTag + vidTag + '</label>' + videoEl +
+    '\n      <a class="lb-mask" href="?c=' + id + '" aria-label="关闭"></a>' +
+    '\n      <a class="lb-close" href="?c=' + id + '" aria-label="关闭">✕</a>' +
+    '\n      <div class="lb-cap">' + esc(p.name) + ' · ¥' + num + capUnit + '</div>' +
+    '\n      <div class="info">' +
+    '\n        <div class="name">' + esc(p.name) + '</div>' +
+    '\n        <div class="bottom-row">' +
+    '\n          <div class="price"><span class="cur">¥</span>' + num + priceUnit + '</div>' +
+    '\n          <label class="btn-buy" for="sel' + id + '"><span class="t-buy">选购</span><span class="t-done">已选 ✓</span></label>' +
+    '\n        </div>' +
+    '\n        <div class="qty-row">' +
+    '\n          <span class="qty-label">数量</span>' +
+    '\n          <span class="qty-js"><button class="qty-btn qty-minus" type="button" aria-label="减少">−</button><span class="qty-num">1</span><button class="qty-btn qty-plus" type="button" aria-label="增加">+</button></span>' +
+    '\n          <span class="qty-nojs">' + stepper + '</span>' +
+    '\n        </div>' +
+    '\n      </div>' +
+    '\n    </article>';
+}
+
+function priceClass(n){ return n <= 20 ? 'a' : n <= 100 ? 'b' : n <= 500 ? 'c' : 'd'; }
+
+function buildFullHtml(){
+  if (!products.length) return '';
+  var counts = { all: products.length, a: 0, b: 0, c: 0, d: 0 };
+  products.forEach(function(p){ counts[priceClass(parsePrice(p.price).num)]++; });
+  var prefix = PRE_GRID;
+  prefix = prefix.replace(/全部（\d+）/g, '全部（' + counts.all + '）');
+  prefix = prefix.replace(/20元及以下（\d+）/g, '20元及以下（' + counts.a + '）');
+  prefix = prefix.replace(/21–100元（\d+）/g, '21–100元（' + counts.b + '）');
+  prefix = prefix.replace(/101–500元（\d+）/g, '101–500元（' + counts.c + '）');
+  prefix = prefix.replace(/500元以上（\d+）/g, '500元以上（' + counts.d + '）');
+  prefix = prefix.replace(/共 \d+ 款/g, '共 ' + counts.all + ' 款');
+  var cards = products.map(function(p, i){ return cardFull(p, i); }).join('');
+  var suffix = POST_GRID;
+  suffix = suffix.replace(/var WECHAT_NAME = "[^"]*";/, 'var WECHAT_NAME = ' + JSON.stringify(cfg.name || '') + ';');
+  suffix = suffix.replace(/var WECHAT_ID = "[^"]*";/, 'var WECHAT_ID = ' + JSON.stringify(cfg.id || '') + ';');
+  var doc = prefix + cards + suffix;
+  // 静态 HTML 里的微信名/微信号（滚动字幕）
+  doc = doc.replace(/(class="mq-name">)[^<]*(<)/g, '$1' + esc(cfg.name || '') + '$2');
+  doc = doc.replace(/(class="mq-id">)[^<]*(<)/g, '$1' + esc(cfg.id || '') + '$2');
+  return doc;
+}
+
+function buildViewHtml(){
+  if (!products.length) return '';
+  var doc = buildFullHtml();
+  var n = products.length;
+  doc = doc.replace(/<title>[^<]*<\/title>/, '<title>烟花报价单（查看版）</title>');
+  doc = doc.replace(/<div class="sub">[^<]*<\/div>/, '<div class="sub">2026年烟花价格表 · 共 ' + n + ' 款 · 点击商品看大图/视频（查看版）</div>');
+  doc = doc.replace(/<div class="marquee"[\s\S]*?<\/div>\s*<\/div>\s*/, '');
+  // 去掉购物车条（cart-bar 到 toolbar 之前）
+  doc = doc.replace(/<div class="cart-bar" id="cart-bar">[\s\S]*?(?=<div class="toolbar">)/, '');
+  // 去掉 nojs 提示 + 面板 + 清单弹窗（nojs-hint 到 script 之前）
+  doc = doc.replace(/<input type="checkbox" id="nojs-hint">[\s\S]*?(?=<script>)/, '');
+  // 去掉 noscript
+  doc = doc.replace(/<noscript><style>[\s\S]*?<\/style><\/noscript>\s*/, '');
+  doc = doc.replace(/<noscript>\s*<div class="noscript-tip">[\s\S]*?<\/noscript>\s*/, '');
+  // 去掉选购元素
+  doc = doc.replace(/\s*<input class="sel-chk"[^>]*>/g, '');
+  doc = doc.replace(/\s*<label class="btn-buy"[^>]*>[\s\S]*?<\/label>/g, '');
+  doc = doc.replace(/\s*<div class="qty-row">[\s\S]*?<\/div>/g, '');
+  // 保护视频卡片
+  var vidCards = [];
+  doc = doc.replace(/<article class="card" id="p\d+"[^>]*data-vid="1">[\s\S]*?<\/article>/g, function(m){
+    vidCards.push(m);
+    return '@@VIDCARD' + (vidCards.length - 1) + '@@';
+  });
+  // 非视频卡片：去掉 lb-chk，label→a，关闭链接改 #_close
+  doc = doc.replace(/\s*<input class="lb-chk"[^>]*>/g, '');
+  doc = doc.replace(/<label class="(media[^"]*)" for="lb(\d+)"([^>]*)>([\s\S]*?)<\/label>/g, '<a class="$1" href="#p$2"$3>$4</a>');
+  doc = doc.replace(/<a class="(lb-mask|lb-close)" href="\?c=\d+"/g, '<a class="$1" href="#_close"');
+  // 恢复视频卡片：遮罩改 div、去掉 ✕
+  vidCards = vidCards.map(function(c){
+    c = c.replace(/<a class="lb-mask" href="\?c=\d+" aria-label="关闭"><\/a>/, '<div class="lb-mask"></div>');
+    c = c.replace(/\s*<a class="lb-close" href="\?c=\d+" aria-label="关闭">✕<\/a>/, '');
+    return c;
+  });
+  doc = doc.replace(/@@VIDCARD(\d+)@@/g, function(m, i){ return vidCards[parseInt(i,10)] || ''; });
+  doc = doc.replace('</head>', '<style>' + VIEW_EXTRA_CSS + '</style></head>');
+  var si = doc.indexOf('<script>');
+  var se = doc.lastIndexOf('<\\/script>');
+  if (si >= 0 && se > si) {
+    doc = doc.slice(0, si) + VIEW_SCRIPTS + doc.slice(se + '<\\/script>'.length);
+  }
+  return doc;
+}
+
+var lastOutputs = [];
+function renderLinksIfAny(){
+  var box = $('outLinks');
+  if (!lastOutputs.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  lastOutputs.forEach(function(o){
+    var a = document.createElement('a');
+    a.className = 'btn gray';
+    a.href = o.url; a.download = o.name; a.textContent = '⬇ 下载 ' + o.name + '（' + Math.round(o.blob.size/1024) + ' KB）';
+    box.appendChild(a);
+    var a2 = document.createElement('a');
+    a2.className = 'btn ghost';
+    a2.href = o.url; a2.target = '_blank'; a2.textContent = '👁 预览 ' + o.name;
+    box.appendChild(a2);
+  });
+}
+function saveCfg(){
+  cfg.name = $('wechatName').value.trim();
+  cfg.id = $('wechatId').value.trim();
+  localStorage.setItem('qg_name', cfg.name);
+  localStorage.setItem('qg_id', cfg.id);
+}
+function genOne(kind){
+  saveCfg();
+  if (!products.length) { alert('请先在第一步选择 Excel 文件'); return null; }
+  var html, name;
+  if (kind === 'view') { html = buildViewHtml(); name = '报价查看.html'; }
+  else { html = buildFullHtml(); name = '用浏览器打开选购.shtml'; }
+  var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  return { name: name, url: url, blob: blob };
+}
+$('genView').onclick = function(){ var o = genOne('view'); if (o) { lastOutputs = [o]; renderLinksIfAny(); } };
+$('genFull').onclick = function(){ var o = genOne('full'); if (o) { lastOutputs = [o]; renderLinksIfAny(); } };
+$('genBoth').onclick = function(){ var a = genOne('view'), b = genOne('full'); if (a && b) { lastOutputs = [a, b]; renderLinksIfAny(); } };
+
+// 初始化配置
+$('wechatName').value = cfg.name;
+$('wechatId').value = cfg.id;
+</script>
+</body>
+</html>
