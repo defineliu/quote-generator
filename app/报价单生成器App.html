@@ -52,9 +52,7 @@
 <body>
 <header class="apphead">
   <h1>报价单生成器</h1>
-  <button id="btnImport">重新导入Excel</button>
   <button id="btnSettings">微信设置</button>
-  <input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 </header>
 
 <div class="topacts">
@@ -510,28 +508,6 @@ $('setSave').onclick = function(){
   toast('已保存微信信息');
 };
 
-/* 重新导入 Excel */
-$('btnImport').onclick = function(){ $('xlsxFile').click(); };
-$('xlsxFile').onchange = async function(e){
-  var file = e.target.files[0];
-  if (!file) return;
-  toast('正在解析 Excel…');
-  try {
-    var buf = await file.arrayBuffer();
-    var list = await parseXlsxBuffer(buf);
-    var ready = [];
-    for (var i = 0; i < list.length; i++) {
-      var im = list[i].img;
-      if (im) im = await compressDataURL(im, 420, 0.72);
-      ready.push({ name: list[i].name, price: list[i].price, img: im, video: list[i].video });
-    }
-    products = ready;
-    renderProducts();
-    toast('已导入 ' + products.length + ' 款商品');
-  } catch(err) {
-    console.error(err);
-    alert('解析失败：' + (err && err.message ? err.message : err));
-  }
 };
 
 /* ============ 生成 HTML ============ */
