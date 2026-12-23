@@ -6,7 +6,7 @@
 <title>报价单生成器 App</title>
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:86px; }
+  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:24px; }
   header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:13px 14px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:30; }
   header.apphead h1 { margin:0; font-size:18px; flex:1; }
   header.apphead button { border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:8px; padding:7px 10px; font-size:12px; font-family:inherit; }
@@ -24,13 +24,13 @@
   .prod .actions { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
   .prod .del { border:0; background:#f5e5e5; color:#c62828; border-radius:9px; padding:8px 12px; font-size:13px; font-weight:700; cursor:pointer; }
   .prod .editbtn { border:0; background:#f7f2ea; color:#2b2320; border-radius:9px; padding:8px 12px; font-size:13px; font-weight:700; cursor:pointer; }
-  .bottombar { position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; gap:10px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.97); border-top:1px solid #e9dfd2; box-shadow:0 -3px 12px rgba(90,40,20,.08); }
+  .topacts { display:flex; gap:10px; padding:10px 12px 2px; max-width:760px; margin:0 auto; }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#c62828; color:#fff; border:0; border-radius:11px; padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; text-decoration:none; }
   .btn.ghost { background:#fff; color:#c62828; border:1.5px solid #c62828; }
   .btn.gray { background:#f0e8dc; color:#2b2320; }
   .btn.small { padding:8px 12px; font-size:13px; border-radius:9px; }
-  .bottombar .btn { flex:1; }
-  .bottombar .btn.add { flex:0 0 38%; }
+  .topacts .btn { flex:1; }
+  .topacts .btn.add { flex:0 0 38%; }
   .mask { position:fixed; left:0; top:0; right:0; bottom:0; z-index:80; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; padding:18px; }
   .mask.open { display:flex; }
   .dlg { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:86vh; overflow:auto; }
@@ -57,16 +57,16 @@
   <input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 </header>
 
+<div class="topacts">
+  <button class="btn ghost add" id="btnAdd">＋ 添加商品</button>
+  <button class="btn" id="btnGen">生成报价单并转发</button>
+</div>
+
 <div class="topbar">
   <input type="text" id="search" placeholder="搜索商品名">
 </div>
 <div class="count" id="prodCount"></div>
 <div id="prodList"></div>
-
-<div class="bottombar">
-  <button class="btn ghost add" id="btnAdd">＋ 添加商品</button>
-  <button class="btn" id="btnGen">生成报价单并转发</button>
-</div>
 
 <!-- 添加商品弹窗 -->
 <div class="mask" id="addMask">
