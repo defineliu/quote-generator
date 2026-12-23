@@ -6,97 +6,130 @@
 <title>报价单生成器 App</title>
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:76px; }
-  header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:14px 16px; text-align:center; }
-  header.apphead h1 { margin:0; font-size:19px; }
-  header.apphead .sub { font-size:12px; color:#ffe9c4; margin-top:3px; }
-  .page { display:none; padding:12px; max-width:760px; margin:0 auto; }
-  .page.active { display:block; }
-  .card2 { background:#fff; border:1px solid #e9dfd2; border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:0 3px 10px rgba(90,40,20,.06); }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#c62828; color:#fff; border:0; border-radius:10px; padding:11px 16px; font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; }
+  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:86px; }
+  header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:13px 14px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:30; }
+  header.apphead h1 { margin:0; font-size:18px; flex:1; }
+  header.apphead button { border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:8px; padding:7px 10px; font-size:12px; font-family:inherit; }
+  .topbar { padding:10px 12px 4px; max-width:760px; margin:0 auto; }
+  .topbar input { width:100%; padding:10px 12px; border:1px solid #e9dfd2; border-radius:10px; font-size:14px; font-family:inherit; background:#fff; }
+  .count { font-size:12px; color:#6b5f58; padding:6px 14px 0; max-width:760px; margin:0 auto; }
+  #prodList { padding:10px 12px 20px; max-width:760px; margin:0 auto; }
+  .prod { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e9dfd2; border-radius:12px; padding:8px; margin-bottom:8px; box-shadow:0 2px 6px rgba(90,40,20,.05); }
+  .prod .thumb { width:66px; height:66px; flex-shrink:0; border-radius:8px; background:#f7f2ea; border:1px solid #eee; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:11px; overflow:hidden; }
+  .prod .thumb img { max-width:100%; max-height:100%; display:block; }
+  .prod .info2 { flex:1; min-width:0; }
+  .prod .nm { font-weight:700; font-size:14px; line-height:1.35; word-break:break-all; }
+  .prod .pr { color:#c62828; font-weight:800; font-size:15px; margin-top:2px; }
+  .prod .vd { display:inline-block; background:#fdeaea; color:#c62828; border-radius:99px; padding:1px 8px; font-size:11px; margin-left:6px; vertical-align:1px; }
+  .prod .del { border:0; background:#f5e5e5; color:#c62828; border-radius:9px; padding:10px 12px; font-size:13px; font-weight:700; cursor:pointer; flex-shrink:0; }
+  .bottombar { position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; gap:10px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.97); border-top:1px solid #e9dfd2; box-shadow:0 -3px 12px rgba(90,40,20,.08); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#c62828; color:#fff; border:0; border-radius:11px; padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; text-decoration:none; }
   .btn.ghost { background:#fff; color:#c62828; border:1.5px solid #c62828; }
   .btn.gray { background:#f0e8dc; color:#2b2320; }
-  .btn:active { opacity:.85; }
-  .rowbtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .field { margin-bottom:10px; }
-  .field label { display:block; font-size:12px; color:#6b5f58; margin-bottom:4px; }
-  .field input, .field select { width:100%; padding:9px 10px; border:1px solid #e9dfd2; border-radius:9px; font-size:14px; font-family:inherit; background:#fff; }
-  .prod { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e9dfd2; border-radius:12px; padding:8px; margin-bottom:8px; }
-  .prod .thumb { width:64px; height:64px; flex-shrink:0; border-radius:8px; background:#f7f2ea center/contain no-repeat; border:1px solid #eee; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; overflow:hidden; }
-  .prod .thumb img { max-width:100%; max-height:100%; }
-  .prod .meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
-  .prod .meta input { padding:6px 8px; border:1px solid #e9dfd2; border-radius:8px; font-size:13px; font-family:inherit; width:100%; }
-  .prod .meta .nm { font-weight:700; font-size:13px; }
-  .prod .del { border:0; background:#f5e5e5; color:#c62828; border-radius:8px; padding:8px 9px; font-size:12px; cursor:pointer; flex-shrink:0; }
-  .nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#fff; border-top:1px solid #e9dfd2; z-index:50; padding-bottom:env(safe-area-inset-bottom); }
-  .nav button { flex:1; border:0; background:none; padding:11px 4px; font-size:13px; color:#6b5f58; font-family:inherit; }
-  .nav button.on { color:#c62828; font-weight:700; }
-  .status { font-size:13px; color:#6b5f58; line-height:1.6; }
-  .outlinks a { display:block; margin-top:8px; }
-  .badge { display:inline-block; background:#fff4d6; color:#8a4a00; border-radius:99px; padding:2px 10px; font-size:12px; margin-left:6px; }
+  .btn.small { padding:8px 12px; font-size:13px; border-radius:9px; }
+  .bottombar .btn { flex:1; }
+  .bottombar .btn.add { flex:0 0 38%; }
+  .mask { position:fixed; left:0; top:0; right:0; bottom:0; z-index:80; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; padding:18px; }
+  .mask.open { display:flex; }
+  .dlg { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:86vh; overflow:auto; }
+  .dlg h3 { margin:0 0 12px; font-size:17px; text-align:center; }
+  .dlg .field { margin-bottom:10px; }
+  .dlg label { display:block; font-size:12px; color:#6b5f58; margin-bottom:4px; }
+  .dlg input[type=text] { width:100%; padding:10px; border:1px solid #e9dfd2; border-radius:9px; font-size:14px; font-family:inherit; }
+  .dlg .imgpick { display:flex; align-items:center; gap:10px; }
+  .dlg .imgprev { width:74px; height:74px; border-radius:10px; border:1px dashed #d8cbb8; background:#faf6ef center/contain no-repeat; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:11px; overflow:hidden; flex-shrink:0; }
+  .dlg .imgprev img { max-width:100%; max-height:100%; }
+  .dlg .imgpick input[type=file] { font-size:13px; }
+  .dlg .acts { display:flex; gap:10px; margin-top:14px; }
+  .dlg .acts .btn { flex:1; }
+  .dlg .tip { font-size:12px; color:#6b5f58; line-height:1.6; margin-top:8px; }
+  .outlinks a { display:block; margin-top:8px; text-align:center; }
+  .toast { position:fixed; left:50%; bottom:100px; transform:translateX(-50%); background:rgba(0,0,0,.8); color:#fff; padding:9px 16px; border-radius:99px; font-size:13px; z-index:120; display:none; max-width:90vw; text-align:center; }
 </style>
 </head>
 <body>
 <header class="apphead">
-  <h1>报价单生成器 App</h1>
-  <div class="sub">选 Excel → 编辑商品 → 一键生成报价单网页</div>
+  <h1>报价单生成器</h1>
+  <button id="btnImport">重新导入Excel</button>
+  <button id="btnSettings">微信设置</button>
+  <input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 </header>
 
-<div class="page active" id="page1">
-  <div class="card2">
+<div class="topbar">
+  <input type="text" id="search" placeholder="搜索商品名">
+</div>
+<div class="count" id="prodCount"></div>
+<div id="prodList"></div>
+
+<div class="bottombar">
+  <button class="btn ghost add" id="btnAdd">＋ 添加商品</button>
+  <button class="btn" id="btnGen">生成报价单并转发</button>
+</div>
+
+<!-- 添加商品弹窗 -->
+<div class="mask" id="addMask">
+  <div class="dlg">
+    <h3>添加商品</h3>
     <div class="field">
-      <label>第一步：选择 Excel 价格表（报价单.xlsx）</label>
-      <input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <label>商品名字 *</label>
+      <input type="text" id="addName" placeholder="输入商品名">
     </div>
-    <div class="status" id="parseStatus">尚未选择文件。支持表头：产品名称 | 销售单价 | 图片 | 二维码图 | 视频链接</div>
-    <div class="rowbtns">
-      <button class="btn" id="goProducts" disabled>下一步：编辑商品</button>
-    </div>
-  </div>
-  <div class="card2">
-    <div class="status">说明：在手机浏览器里打开本页面即可离线使用；解析 Excel 里的商品、价格、图片（含 WPS 嵌入单元格图片和普通浮动图片）。图片较多时解析需要几秒。</div>
-  </div>
-</div>
-
-<div class="page" id="page2">
-  <div class="card2">
     <div class="field">
-      <label>搜索商品</label>
-      <input type="text" id="search" placeholder="输入商品名关键词">
+      <label>商品图片</label>
+      <div class="imgpick">
+        <label class="imgprev" id="addImgPrev" for="addImgFile">无图</label>
+        <input type="file" id="addImgFile" accept="image/*">
+      </div>
     </div>
-    <div class="rowbtns">
-      <button class="btn ghost" id="addProduct">＋ 新增商品（单价 999）</button>
-      <span class="status" id="prodCount" style="align-self:center"></span>
+    <div class="field">
+      <label>价格（例如 128 或 15一根）*</label>
+      <input type="text" id="addPrice" placeholder="999">
     </div>
-  </div>
-  <div id="prodList"></div>
-</div>
-
-<div class="page" id="page3">
-  <div class="card2">
-    <div class="field"><label>微信名</label><input type="text" id="wechatName" placeholder="例如：张三"></div>
-    <div class="field"><label>微信号</label><input type="text" id="wechatId" placeholder="例如：wxid_xxxx"></div>
-    <div class="rowbtns">
-      <button class="btn" id="genView">生成查看版</button>
-      <button class="btn" id="genFull">生成选购版</button>
-      <button class="btn ghost" id="genBoth">两个都生成</button>
-    </div>
-    <div class="status outlinks" id="outLinks" style="margin-top:8px"></div>
-  </div>
-  <div class="card2">
-    <div class="status">
-      · 报价查看.html：纯查看版（微信里直接预览）<br>
-      · 用浏览器打开选购.shtml：完整选购版（浏览器里打开可选购、复制清单）<br>
-      生成后点下载保存到手机；发给客户前把两个文件发出去即可。
+    <div class="acts">
+      <button class="btn gray" id="addCancel">取消</button>
+      <button class="btn" id="addConfirm">添加</button>
     </div>
   </div>
 </div>
 
-<nav class="nav">
-  <button data-tab="1" class="on">① 选表</button>
-  <button data-tab="2">② 商品</button>
-  <button data-tab="3">③ 设置生成</button>
-</nav>
+<!-- 删除确认弹窗 -->
+<div class="mask" id="delMask">
+  <div class="dlg">
+    <h3>确认删除</h3>
+    <div class="tip" id="delTip" style="font-size:15px;text-align:center;color:#2b2320"></div>
+    <div class="acts">
+      <button class="btn gray" id="delCancel">取消</button>
+      <button class="btn" id="delConfirm">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 微信设置弹窗 -->
+<div class="mask" id="setMask">
+  <div class="dlg">
+    <h3>微信设置</h3>
+    <div class="field"><label>微信名</label><input type="text" id="wechatName" placeholder="显示在滚动字幕里"></div>
+    <div class="field"><label>微信号</label><input type="text" id="wechatId" placeholder="加微信时显示的号"></div>
+    <div class="acts">
+      <button class="btn gray" id="setCancel">关闭</button>
+      <button class="btn" id="setSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 生成结果弹窗 -->
+<div class="mask" id="outMask">
+  <div class="dlg">
+    <h3>报价单已生成</h3>
+    <div class="tip" id="outTip"></div>
+    <div class="outlinks" id="outLinks"></div>
+    <div class="acts">
+      <button class="btn gray" id="outClose">关闭</button>
+      <button class="btn" id="outShare">转发给客户</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 var BASE_CSS = "\n  :root { --red:#c62828; --red-deep:#8e1b1b; --gold:#d4a017; --bg:#f6f1ea; --card:#fff; --ink:#2b2320; --ink-2:#6b5f58; --line:#e9dfd2; --shadow:0 6px 22px rgba(90,40,20,.10); }\n  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }\n  html,body { margin:0; padding:0; }\n  body { font-family:\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",\"Noto Sans SC\",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; padding-bottom:100px; }\n  .wrap { max-width:1180px; margin:0 auto; padding:0 10px 28px; }\n  header { background:linear-gradient(160deg,var(--red) 0%,var(--red-deep) 100%); color:#fff; padding:16px 14px 20px; text-align:center; position:relative; overflow:hidden; }\n  header::after { content:\"\"; position:absolute; left:0; right:0; bottom:0; height:5px; background:repeating-linear-gradient(90deg,var(--gold) 0 18px,transparent 18px 36px); opacity:.8; }\n  header h1 { margin:0; font-size:20px; letter-spacing:2px; font-weight:700; }\n  header .sub { margin-top:4px; font-size:12px; color:#ffe9c4; letter-spacing:.5px; }\n  .marquee { overflow:hidden; background:#fff4d6; border-bottom:1px solid #f0d58a; white-space:nowrap; }\n  .marquee-track { display:inline-block; white-space:nowrap; padding:8px 0; animation:marquee-move 14s linear infinite; }\n  .mq-item { display:inline-block; padding-right:60px; font-size:14px; font-weight:700; color:#a03a00; }\n  .mq-item b { color:var(--red); }\n  @keyframes marquee-move { from { transform:translateX(0); } to { transform:translateX(-50%); } }\n  .noscript-tip { background:#fff4d6; color:#7a4a00; border-bottom:1px solid #f0d58a; padding:12px 14px; font-size:13.5px; line-height:1.65; text-align:center; }\n  .toolbar { display:flex; align-items:center; gap:8px; margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:7px 10px; }\n  .toolbar label { font-size:13px; font-weight:600; color:var(--ink); flex-shrink:0; }\n  .toolbar select { font-family:inherit; font-size:13px; color:var(--ink); background:#f7f2ea; border:1px solid var(--line); border-radius:8px; padding:5px 8px; min-width:120px; max-width:60%; }\n  .result-count { margin-left:auto; font-size:12px; color:var(--ink-2); white-space:nowrap; }\n  .grid { display:flex; flex-wrap:wrap; margin:5px -4px 0; }\n  .card { width:calc(20% - 8px); margin:4px; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(90,40,20,.08); border:1px solid var(--line); display:flex; flex-direction:column; }\n  .card.hide { display:none; }\n  @media (max-width:1100px) { .card { width:calc(25% - 8px); } }\n  @media (max-width:860px)  { .card { width:calc(33.333% - 8px); } }\n  @media (max-width:640px)  { .card { width:calc(50% - 8px); } }\n  .media { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:100px; padding:0; border:0; font-family:inherit; background:#fff; cursor:pointer; overflow:hidden; text-decoration:none; }\n  .media img { max-width:100%; max-height:100%; width:auto; height:auto; display:block; background:#fff; transition:transform .25s ease; }\n  .media:hover img, .media:active img { transform:scale(1.05); }\n  .media.noimg { background:#faf6ef; color:var(--ink-2); font-size:11px; text-align:center; padding:6px; }\n  .vid-tag { position:absolute; right:4px; top:4px; background:rgba(198,40,40,.9); color:#fff; font-size:9.5px; line-height:1; padding:3px 6px; border-radius:99px; pointer-events:none; }\n  .info { padding:5px 7px 7px; display:flex; flex-direction:column; gap:2px; flex:1; }\n  .name { font-size:12px; font-weight:700; line-height:1.3; color:var(--ink); }\n  .bottom-row { margin-top:auto; padding-top:4px; display:flex; align-items:center; justify-content:space-between; gap:4px; border-top:1px dashed var(--line); }\n  .price { font-size:15px; font-weight:800; color:var(--red); line-height:1.1; white-space:nowrap; }\n  .price .cur { font-size:10px; font-weight:700; margin-right:1px; }\n  .price .unit { font-size:10px; font-weight:500; color:var(--ink-2); margin-left:1px; }\n  .sel-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .btn-buy { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid var(--red); color:var(--red); background:#fff; border-radius:99px; padding:6px 14px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; user-select:none; }\n  .btn-buy .t-done { display:none; }\n  .sel-chk:checked ~ .info .btn-buy { background:var(--red); color:#fff; }\n  .sel-chk:checked ~ .info .btn-buy .t-buy { display:none; }\n  .sel-chk:checked ~ .info .btn-buy .t-done { display:inline; }\n  .qty-row { display:none; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); font-size:12px; color:var(--ink-2); }\n  .sel-chk:checked ~ .info .qty-row { display:flex; }\n  article:has(.sel-chk:checked) { border-color:var(--red); box-shadow:0 0 0 1px var(--red) inset; }\n  .qty-label { margin-right:auto; }\n  .qty-js { display:inline-flex; align-items:center; gap:8px; }\n  .qty-nojs { display:none; }\n  .qty-btn { width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; font-family:inherit; padding:0; }\n  .qty-num { min-width:22px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .sminus, .splus { display:none; width:32px; height:32px; line-height:1; border:1px solid var(--line); background:#f7f2ea; border-radius:8px; font-size:20px; color:var(--ink); cursor:pointer; align-items:center; justify-content:center; }\n  .snum { display:none; min-width:24px; text-align:center; font-size:16px; font-weight:700; color:var(--ink); }\n  .qr:checked + .sminus, .qr:checked + .sminus + .snum, .qr:checked + .sminus + .snum + .splus { display:inline-flex; }\n  .cart-bar { position:sticky; top:0; z-index:95; margin-top:8px; display:flex; flex-direction:column; gap:4px; padding:8px 12px; background:rgba(255,255,255,.97); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }\n  .cart-tip { font-size:12px; color:var(--ink-2); text-align:center; }\n  .cart-tip b { color:var(--red); }\n  .cart-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }\n  .cart-info { font-size:14px; color:var(--ink); }\n  .cart-info b { color:var(--red); font-size:16px; }\n  .btn-done { border:0; background:linear-gradient(135deg,var(--red),#e0452b); color:#fff; border-radius:99px; padding:12px 30px; font-size:16px; font-weight:700; font-family:inherit; cursor:pointer; box-shadow:0 3px 10px rgba(198,40,40,.3); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }\n  .nojs-done { display:none; }\n  #nojs-hint { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }\n  .nojs-panel { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:300; background:rgba(0,0,0,.8); align-items:center; justify-content:center; padding:20px; }\n  #nojs-hint:checked ~ .nojs-panel { display:flex; }\n  .nojs-card { background:#fff; border-radius:14px; padding:18px 16px; max-width:320px; text-align:center; font-size:14px; color:var(--ink); line-height:1.7; }\n  .nojs-card b { color:var(--red); }\n  .nojs-close { display:inline-block; margin-top:12px; background:var(--red); color:#fff; border-radius:99px; padding:8px 26px; font-weight:700; cursor:pointer; }\n  .foot { margin-top:14px; text-align:center; font-size:12px; color:var(--ink-2); line-height:1.8; padding:0 8px; }\n  .modal { position:fixed; top:0; left:0; right:0; bottom:0; z-index:200; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.85); padding:14px; }\n  .modal.open { display:flex; }\n  .modal-box { position:relative; width:100%; max-width:430px; display:flex; flex-direction:column; align-items:center; }\n  .modal-close { position:absolute; top:6px; right:6px; z-index:2; width:36px; height:36px; border-radius:50%; border:0; background:#eee; color:#333; font-size:20px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }\n  .done-box { background:#fff; border-radius:14px; padding:18px 16px 16px; width:100%; max-width:430px; align-items:stretch; }\n  .done-title { font-size:16px; font-weight:700; color:var(--red); text-align:center; margin-bottom:8px; }\n  .done-tip { font-size:14px; color:var(--ink); text-align:center; margin-bottom:10px; }\n  .done-tip b { color:var(--red); }\n  #done-text { width:100%; min-height:150px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; line-height:1.6; color:var(--ink); background:#faf6ef; font-family:inherit; resize:none; box-sizing:border-box; }\n  /* 纯 CSS 大图/视频预览（不依赖脚本，点击商品图即放大） */\n  .lb-mask, .lb-close, .lb-video, .lb-cap { display:none; }\n  .lb-mask { text-decoration:none; }\n  .lb-close { position:fixed; top:14px; right:14px; z-index:170; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; font-size:20px; line-height:1; text-decoration:none; align-items:center; justify-content:center; }\n  .lb-cap { position:fixed; left:0; right:0; bottom:20px; z-index:165; text-align:center; color:#fff; font-size:14px; font-weight:600; padding:0 16px; text-shadow:0 1px 4px rgba(0,0,0,.6); }\n  .lb-cap a { color:#ffd9a8; font-size:12.5px; font-weight:400; text-decoration:underline; }\n  .lb-chk { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }\n  .lb-mask { cursor:pointer; }\n  .lb-close { cursor:pointer; }\n  .lb-chk:checked ~ .lb-mask { display:block; position:fixed; left:0; top:0; right:0; bottom:0; z-index:150; background:rgba(0,0,0,.86); }\n  .lb-chk:checked ~ .lb-close { display:flex; }\n  .lb-chk:checked ~ .lb-cap { display:block; }\n  .lb-chk:checked ~ .media { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:160; width:auto; height:auto; max-width:92vw; max-height:74vh; background:transparent; overflow:visible; }\n  .lb-chk:checked ~ .media img { max-width:92vw; max-height:74vh; width:auto; height:auto; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }\n  .lb-chk:checked ~ .media.noimg { background:#222; color:#fff; font-size:15px; padding:40px 24px; border-radius:12px; }\n  .lb-chk:checked ~ .media .vid-tag { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .media { display:none; }\n  .card[data-vid=\"1\"] .lb-chk:checked ~ .lb-video { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:161; max-width:92vw; max-height:70vh; width:auto; height:auto; background:#000; border-radius:10px; }\n";
@@ -108,6 +141,10 @@ var PRODUCTS_DEFAULT = [{"name":"金玉满堂","price":"5","img":"data:image/jpe
 
 var products = [];
 var cfg = { name: localStorage.getItem('qg_name') || '', id: localStorage.getItem('qg_id') || '' };
+var pendingImg = '';
+var pendingDeleteIdx = -1;
+var lastOutputs = [];
+var lastFiles = [];
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -117,17 +154,11 @@ function parsePrice(raw){
   if(!m) return { num: 0, unit: raw };
   return { num: parseInt(m[1],10), unit: m[2].trim() };
 }
-
-/* ============ 标签切换 ============ */
-document.querySelectorAll('.nav button').forEach(function(b){
-  b.onclick = function(){
-    document.querySelectorAll('.nav button').forEach(function(x){x.classList.remove('on');});
-    b.classList.add('on');
-    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
-    $('page'+b.getAttribute('data-tab')).classList.add('active');
-    if (b.getAttribute('data-tab')==='3') renderLinksIfAny();
-  };
-});
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(function(){ t.style.display = 'none'; }, 2200);
+}
 
 /* ============ ZIP 解压 ============ */
 async function inflateRaw(u8){
@@ -169,19 +200,15 @@ async function unzip(buf){
   return files;
 }
 function xmlOf(u8){ return new DOMParser().parseFromString(new TextDecoder('utf-8').decode(u8), 'application/xml'); }
-function txt(u8){ return new TextDecoder('utf-8').decode(u8); }
 function bytesToDataURL(u8, ext){
   var mime = ext==='.png' ? 'image/png' : 'image/jpeg';
   var bin = '';
-  for (var i = 0; i < u8.length; i += 0x8000) {
-    bin += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
-  }
+  for (var i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
   return 'data:' + mime + ';base64,' + btoa(bin);
 }
 function resolvePath(baseDir, target){
   if (target.charAt(0) === '/') return target.slice(1);
-  var parts = (baseDir + '/' + target).split('/');
-  var out = [];
+  var parts = (baseDir + '/' + target).split('/'), out = [];
   for (var i = 0; i < parts.length; i++) {
     if (!parts[i] || parts[i] === '.') continue;
     if (parts[i] === '..') out.pop(); else out.push(parts[i]);
@@ -193,13 +220,9 @@ function readRels(files, relsPath){
   if (!files[relsPath]) return map;
   var doc = xmlOf(files[relsPath]);
   var rs = doc.getElementsByTagName('Relationship');
-  for (var i = 0; i < rs.length; i++) {
-    map[rs[i].getAttribute('Id')] = rs[i].getAttribute('Target');
-  }
+  for (var i = 0; i < rs.length; i++) map[rs[i].getAttribute('Id')] = rs[i].getAttribute('Target');
   return map;
 }
-
-/* 把 dataURL 压缩到最大边 maxDim 的 jpeg */
 function compressDataURL(dataURL, maxDim, quality){
   return new Promise(function(resolve){
     var img = new Image();
@@ -220,23 +243,19 @@ function compressDataURL(dataURL, maxDim, quality){
   });
 }
 
-/* ============ 解析 xlsx ============ */
 async function parseXlsxBuffer(buf){
   var files = await unzip(buf);
-  // 共享字符串
   var shared = [];
   var ssKey = Object.keys(files).find(function(k){ return /sharedStrings\.xml$/i.test(k); });
   if (ssKey) {
     var ssDoc = xmlOf(files[ssKey]);
     var sis = ssDoc.getElementsByTagNameNS('*','si');
     for (var i = 0; i < sis.length; i++) {
-      var ts = sis[i].getElementsByTagNameNS('*','t');
-      var s = '';
+      var ts = sis[i].getElementsByTagNameNS('*','t'), s = '';
       for (var j = 0; j < ts.length; j++) s += ts[j].textContent;
       shared.push(s);
     }
   }
-  // 找到第一个 sheet 的路径
   var sheetPath = null;
   var wbKey = Object.keys(files).find(function(k){ return /xl\/workbook\.xml$/i.test(k); });
   var relsWbKey = Object.keys(files).find(function(k){ return /xl\/_rels\/workbook\.xml\.rels$/i.test(k); });
@@ -249,22 +268,16 @@ async function parseXlsxBuffer(buf){
       if (rid && wbRels[rid]) sheetPath = resolvePath('xl', wbRels[rid]);
     }
   }
-  if (!sheetPath || !files[sheetPath]) {
-    sheetPath = Object.keys(files).find(function(k){ return /xl\/worksheets\/sheet1\.xml$/i.test(k); });
-  }
+  if (!sheetPath || !files[sheetPath]) sheetPath = Object.keys(files).find(function(k){ return /xl\/worksheets\/sheet1\.xml$/i.test(k); });
   if (!sheetPath) throw new Error('找不到工作表');
-  var sheetFiles = files;
   var sheetDir = sheetPath.substring(0, sheetPath.lastIndexOf('/'));
   var sheetBase = sheetPath.substring(sheetPath.lastIndexOf('/')+1);
-  var sheetRelsPath = sheetDir + '/_rels/' + sheetBase + '.rels';
-  var sheetRels = readRels(sheetFiles, sheetRelsPath);
+  var sheetRels = readRels(files, sheetDir + '/_rels/' + sheetBase + '.rels');
 
-  // WPS 嵌入单元格图片：cellimages.xml
-  var cellImgByID = {};   // ID -> dataURL
+  var cellImgByID = {};
   var ciKey = Object.keys(files).find(function(k){ return /(^|\/)cellimages\.xml$/i.test(k); });
   if (ciKey) {
-    var ciRelsKey = ciKey.replace(/([^\/]+)$/, '_rels/$1.rels');
-    var ciRels = readRels(files, ciRelsKey);
+    var ciRels = readRels(files, ciKey.replace(/([^\/]+)$/, '_rels/$1.rels'));
     var ciDir = ciKey.substring(0, ciKey.lastIndexOf('/'));
     var ciDoc = xmlOf(files[ciKey]);
     var pics = ciDoc.getElementsByTagNameNS('*','pic');
@@ -275,27 +288,20 @@ async function parseXlsxBuffer(buf){
       var idName = cnv.getAttribute('name');
       var embed = blip.getAttribute('r:embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed');
       if (!idName || !embed || !ciRels[embed]) continue;
-      var mediaPath = resolvePath(ciDir, ciRels[embed]);
-      if (files[mediaPath]) {
-        cellImgByID[idName] = bytesToDataURL(files[mediaPath], mediaPath.toLowerCase().slice(-4));
-      }
+      var mp = resolvePath(ciDir, ciRels[embed]);
+      if (files[mp]) cellImgByID[idName] = bytesToDataURL(files[mp], mp.toLowerCase().slice(-4));
     }
   }
-
-  // 浮动图片：drawing xml
   var floatByCell = {};
   var drawingTarget = null;
-  for (var rid in sheetRels) {
-    if (/drawing/i.test(sheetRels[rid])) drawingTarget = resolvePath(sheetDir, sheetRels[rid]);
-  }
+  for (var rid in sheetRels) if (/drawing/i.test(sheetRels[rid])) drawingTarget = resolvePath(sheetDir, sheetRels[rid]);
   if (drawingTarget && files[drawingTarget]) {
     var dBase = drawingTarget.substring(drawingTarget.lastIndexOf('/')+1);
     var dDir = drawingTarget.substring(0, drawingTarget.lastIndexOf('/'));
     var dRels = readRels(files, dDir + '/_rels/' + dBase + '.rels');
     var dDoc = xmlOf(files[drawingTarget]);
     var anchors = [];
-    var a1 = dDoc.getElementsByTagNameNS('*','twoCellAnchor');
-    var a2 = dDoc.getElementsByTagNameNS('*','oneCellAnchor');
+    var a1 = dDoc.getElementsByTagNameNS('*','twoCellAnchor'), a2 = dDoc.getElementsByTagNameNS('*','oneCellAnchor');
     for (var q = 0; q < a1.length; q++) anchors.push(a1[q]);
     for (var q2 = 0; q2 < a2.length; q2++) anchors.push(a2[q2]);
     for (var a = 0; a < anchors.length; a++) {
@@ -306,14 +312,12 @@ async function parseXlsxBuffer(buf){
       var row = parseInt(from.getElementsByTagNameNS('*','row')[0].textContent, 10);
       var emb = bl.getAttribute('r:embed') || bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed');
       if (!dRels[emb]) continue;
-      var mp = resolvePath(dDir, dRels[emb]);
-      if (!files[mp]) continue;
-      var colName = String.fromCharCode(65+col);
-      floatByCell[colName + (row+1)] = bytesToDataURL(files[mp], mp.toLowerCase().slice(-4));
+      var mp2 = resolvePath(dDir, dRels[emb]);
+      if (!files[mp2]) continue;
+      floatByCell[String.fromCharCode(65+col) + (row+1)] = bytesToDataURL(files[mp2], mp2.toLowerCase().slice(-4));
     }
   }
 
-  // 读取工作表行
   var sheetDoc = xmlOf(files[sheetPath]);
   var rows = sheetDoc.getElementsByTagNameNS('*','row');
   var out = [];
@@ -321,8 +325,8 @@ async function parseXlsxBuffer(buf){
     var t = c.getAttribute('t');
     var vEl = c.getElementsByTagNameNS('*','v')[0];
     if (t === 'inlineStr') {
-      var its = c.getElementsByTagNameNS('*','t'); var s='';
-      for (var i=0;i<its.length;i++) s += its[i].textContent;
+      var its = c.getElementsByTagNameNS('*','t'), s = '';
+      for (var i = 0; i < its.length; i++) s += its[i].textContent;
       return s;
     }
     if (!vEl) return '';
@@ -333,8 +337,7 @@ async function parseXlsxBuffer(buf){
     var rn = parseInt(rows[r].getAttribute('r'), 10);
     if (!rn || rn < 2) continue;
     var cells = rows[r].getElementsByTagNameNS('*','c');
-    var vals = {};
-    var dispImgs = {};
+    var vals = {}, dispImgs = {};
     for (var c = 0; c < cells.length; c++) {
       var ref = cells[c].getAttribute('r');
       var col = ref.replace(/[0-9]/g,'');
@@ -346,18 +349,102 @@ async function parseXlsxBuffer(buf){
     }
     var name = (vals['A']||'').trim();
     if (!name) continue;
-    var img = dispImgs['C'] || floatByCell['C'+rn] || '';
-    out.push({ name: name, price: (vals['B']||'').trim(), img: img, video: (vals['E']||'').trim() });
+    out.push({ name: name, price: (vals['B']||'').trim(), img: dispImgs['C'] || floatByCell['C'+rn] || '', video: (vals['E']||'').trim() });
   }
   return out;
 }
 
-/* ============ 页面交互 ============ */
-var rawProducts = [];
+/* ============ 列表渲染 ============ */
+function renderProducts(){
+  var kw = ($('search').value || '').trim();
+  var list = $('prodList');
+  list.innerHTML = '';
+  var shown = 0;
+  products.forEach(function(p, idx){
+    if (kw && p.name.indexOf(kw) < 0) return;
+    shown++;
+    var div = document.createElement('div'); div.className = 'prod';
+    var thumb = document.createElement('div'); thumb.className = 'thumb';
+    if (p.img) { var im = document.createElement('img'); im.src = p.img; thumb.appendChild(im); }
+    else thumb.textContent = '无图';
+    div.appendChild(thumb);
+    var info = document.createElement('div'); info.className = 'info2';
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name;
+    info.appendChild(nm);
+    var pr = document.createElement('div'); pr.className = 'pr';
+    pr.textContent = '¥' + (p.price || '999');
+    if (p.video) { var vd = document.createElement('span'); vd.className = 'vd'; vd.textContent = '▶ 视频'; pr.appendChild(vd); }
+    info.appendChild(pr);
+    div.appendChild(info);
+    var del = document.createElement('button'); del.className = 'del'; del.textContent = '删除';
+    del.onclick = function(){ pendingDeleteIdx = idx; $('delTip').textContent = '确定删除「' + p.name + '」吗？删除后需要重新添加。'; $('delMask').classList.add('open'); };
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+  $('prodCount').textContent = '共 ' + products.length + ' 款商品' + (kw ? '，筛出 ' + shown + ' 款' : '');
+}
+$('search').oninput = renderProducts;
+
+/* 删除确认 */
+$('delCancel').onclick = function(){ $('delMask').classList.remove('open'); pendingDeleteIdx = -1; };
+$('delConfirm').onclick = function(){
+  if (pendingDeleteIdx >= 0) {
+    var nm = products[pendingDeleteIdx].name;
+    products.splice(pendingDeleteIdx, 1);
+    pendingDeleteIdx = -1;
+    $('delMask').classList.remove('open');
+    renderProducts();
+    toast('已删除：' + nm);
+  }
+};
+
+/* 添加商品 */
+function resetAddModal(){
+  pendingImg = '';
+  $('addName').value = '';
+  $('addPrice').value = '999';
+  $('addImgFile').value = '';
+  $('addImgPrev').textContent = '无图';
+  $('addImgPrev').style.backgroundImage = '';
+}
+$('btnAdd').onclick = function(){ resetAddModal(); $('addMask').classList.add('open'); };
+$('addCancel').onclick = function(){ $('addMask').classList.remove('open'); };
+$('addImgFile').onchange = async function(){
+  if (!this.files[0]) return;
+  var dataURL = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsDataURL($('addImgFile').files[0]); });
+  pendingImg = await compressDataURL(dataURL, 420, 0.72);
+  var prev = $('addImgPrev'); prev.textContent = ''; prev.style.backgroundImage = 'url(' + pendingImg + ')';
+};
+$('addConfirm').onclick = function(){
+  var name = $('addName').value.trim();
+  var price = $('addPrice').value.trim();
+  if (!name) { alert('请填写商品名字'); return; }
+  if (!price) { alert('请填写价格'); return; }
+  if (!/^\d/.test(price.replace(/块/g,''))) { alert('价格格式不对，应类似 128 或 15一根'); return; }
+  products.push({ name: name, price: price, img: pendingImg, video: '' });
+  $('addMask').classList.remove('open');
+  renderProducts();
+  toast('已添加：' + name);
+};
+
+/* 微信设置 */
+$('btnSettings').onclick = function(){ $('wechatName').value = cfg.name; $('wechatId').value = cfg.id; $('setMask').classList.add('open'); };
+$('setCancel').onclick = function(){ $('setMask').classList.remove('open'); };
+$('setSave').onclick = function(){
+  cfg.name = $('wechatName').value.trim();
+  cfg.id = $('wechatId').value.trim();
+  localStorage.setItem('qg_name', cfg.name);
+  localStorage.setItem('qg_id', cfg.id);
+  $('setMask').classList.remove('open');
+  toast('已保存微信信息');
+};
+
+/* 重新导入 Excel */
+$('btnImport').onclick = function(){ $('xlsxFile').click(); };
 $('xlsxFile').onchange = async function(e){
   var file = e.target.files[0];
   if (!file) return;
-  $('parseStatus').textContent = '正在解析 Excel…（图片多时需要几秒）';
+  toast('正在解析 Excel…');
   try {
     var buf = await file.arrayBuffer();
     var list = await parseXlsxBuffer(buf);
@@ -368,71 +455,12 @@ $('xlsxFile').onchange = async function(e){
       ready.push({ name: list[i].name, price: list[i].price, img: im, video: list[i].video });
     }
     products = ready;
-    $('parseStatus').textContent = '解析成功：共 ' + products.length + ' 款商品（带图片 ' + products.filter(function(p){return !!p.img;}).length + ' 款，带视频 ' + products.filter(function(p){return !!p.video;}).length + ' 款）';
-    $('goProducts').disabled = false;
     renderProducts();
+    toast('已导入 ' + products.length + ' 款商品');
   } catch(err) {
     console.error(err);
-    $('parseStatus').textContent = '解析失败：' + (err && err.message ? err.message : err);
+    alert('解析失败：' + (err && err.message ? err.message : err));
   }
-};
-$('goProducts').onclick = function(){
-  if (!products.length) return;
-  document.querySelector('.nav button[data-tab="2"]').click();
-};
-
-function renderProducts(){
-  var kw = ($('search').value || '').trim();
-  var list = $('prodList');
-  list.innerHTML = '';
-  var shown = 0;
-  products.forEach(function(p, idx){
-    if (kw && p.name.indexOf(kw) < 0) return;
-    shown++;
-    var div = document.createElement('div');
-    div.className = 'prod';
-    var thumb = document.createElement('label');
-    thumb.className = 'thumb';
-    if (p.img) { var im = document.createElement('img'); im.src = p.img; thumb.appendChild(im); }
-    else thumb.textContent = '加图';
-    var fin = document.createElement('input');
-    fin.type = 'file'; fin.accept = 'image/*'; fin.style.display = 'none';
-    fin.onchange = async function(){
-      if (!fin.files[0]) return;
-      var dataURL = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsDataURL(fin.files[0]); });
-      p.img = await compressDataURL(dataURL, 420, 0.72);
-      renderProducts();
-    };
-    thumb.appendChild(fin);
-    div.appendChild(thumb);
-    var meta = document.createElement('div'); meta.className = 'meta';
-    var nm = document.createElement('input'); nm.className = 'nm'; nm.value = p.name;
-    nm.oninput = function(){ p.name = nm.value; };
-    meta.appendChild(nm);
-    var priceIn = document.createElement('input');
-    priceIn.value = p.price; priceIn.placeholder = '销售单价';
-    priceIn.oninput = function(){ p.price = priceIn.value; };
-    meta.appendChild(priceIn);
-    var vidIn = document.createElement('input');
-    vidIn.value = p.video; vidIn.placeholder = '视频链接（可选，.mp4）';
-    vidIn.oninput = function(){ p.video = vidIn.value.trim(); };
-    meta.appendChild(vidIn);
-    div.appendChild(meta);
-    var del = document.createElement('button'); del.className = 'del'; del.textContent = '删除';
-    del.onclick = function(){ if (confirm('删除『' + p.name + '』？')) { products.splice(idx,1); renderProducts(); } };
-    div.appendChild(del);
-    list.appendChild(div);
-  });
-  $('prodCount').textContent = '共 ' + products.length + ' 款' + (kw ? '，筛出 ' + shown + ' 款' : '');
-}
-$('search').oninput = renderProducts;
-$('addProduct').onclick = function(){
-  var name = prompt('新商品名称：');
-  if (!name || !name.trim()) return;
-  name = name.trim();
-  if (products.some(function(p){return p.name===name;})) { alert('已有同名商品'); return; }
-  products.push({ name: name, price: '999', img: '', video: '' });
-  renderProducts();
 };
 
 /* ============ 生成 HTML ============ */
@@ -477,7 +505,6 @@ function cardFull(p, idx){
     '\n      </div>' +
     '\n    </article>';
 }
-
 function priceClass(n){ return n <= 20 ? 'a' : n <= 100 ? 'b' : n <= 500 ? 'c' : 'd'; }
 
 function buildFullHtml(){
@@ -496,7 +523,6 @@ function buildFullHtml(){
   suffix = suffix.replace(/var WECHAT_NAME = "[^"]*";/, 'var WECHAT_NAME = ' + JSON.stringify(cfg.name || '') + ';');
   suffix = suffix.replace(/var WECHAT_ID = "[^"]*";/, 'var WECHAT_ID = ' + JSON.stringify(cfg.id || '') + ';');
   var doc = prefix + cards + suffix;
-  // 静态 HTML 里的微信名/微信号（滚动字幕）
   doc = doc.replace(/(class="mq-name">)[^<]*(<)/g, '$1' + esc(cfg.name || '') + '$2');
   doc = doc.replace(/(class="mq-id">)[^<]*(<)/g, '$1' + esc(cfg.id || '') + '$2');
   return doc;
@@ -509,28 +535,21 @@ function buildViewHtml(){
   doc = doc.replace(/<title>[^<]*<\/title>/, '<title>烟花报价单（查看版）</title>');
   doc = doc.replace(/<div class="sub">[^<]*<\/div>/, '<div class="sub">2026年烟花价格表 · 共 ' + n + ' 款 · 点击商品看大图/视频（查看版）</div>');
   doc = doc.replace(/<div class="marquee"[\s\S]*?<\/div>\s*<\/div>\s*/, '');
-  // 去掉购物车条（cart-bar 到 toolbar 之前）
   doc = doc.replace(/<div class="cart-bar" id="cart-bar">[\s\S]*?(?=<div class="toolbar">)/, '');
-  // 去掉 nojs 提示 + 面板 + 清单弹窗（nojs-hint 到 script 之前）
   doc = doc.replace(/<input type="checkbox" id="nojs-hint">[\s\S]*?(?=<script>)/, '');
-  // 去掉 noscript
   doc = doc.replace(/<noscript><style>[\s\S]*?<\/style><\/noscript>\s*/, '');
   doc = doc.replace(/<noscript>\s*<div class="noscript-tip">[\s\S]*?<\/noscript>\s*/, '');
-  // 去掉选购元素
   doc = doc.replace(/\s*<input class="sel-chk"[^>]*>/g, '');
   doc = doc.replace(/\s*<label class="btn-buy"[^>]*>[\s\S]*?<\/label>/g, '');
   doc = doc.replace(/\s*<div class="qty-row">[\s\S]*?<\/div>/g, '');
-  // 保护视频卡片
   var vidCards = [];
   doc = doc.replace(/<article class="card" id="p\d+"[^>]*data-vid="1">[\s\S]*?<\/article>/g, function(m){
     vidCards.push(m);
     return '@@VIDCARD' + (vidCards.length - 1) + '@@';
   });
-  // 非视频卡片：去掉 lb-chk，label→a，关闭链接改 #_close
   doc = doc.replace(/\s*<input class="lb-chk"[^>]*>/g, '');
   doc = doc.replace(/<label class="(media[^"]*)" for="lb(\d+)"([^>]*)>([\s\S]*?)<\/label>/g, '<a class="$1" href="#p$2"$3>$4</a>');
   doc = doc.replace(/<a class="(lb-mask|lb-close)" href="\?c=\d+"/g, '<a class="$1" href="#_close"');
-  // 恢复视频卡片：遮罩改 div、去掉 ✕
   vidCards = vidCards.map(function(c){
     c = c.replace(/<a class="lb-mask" href="\?c=\d+" aria-label="关闭"><\/a>/, '<div class="lb-mask"></div>');
     c = c.replace(/\s*<a class="lb-close" href="\?c=\d+" aria-label="关闭">✕<\/a>/, '');
@@ -539,60 +558,65 @@ function buildViewHtml(){
   doc = doc.replace(/@@VIDCARD(\d+)@@/g, function(m, i){ return vidCards[parseInt(i,10)] || ''; });
   doc = doc.replace('</head>', '<style>' + VIEW_EXTRA_CSS + '</style></head>');
   var si = doc.indexOf('<script>');
-  var se = doc.lastIndexOf('<\\/script>');
-  if (si >= 0 && se > si) {
-    doc = doc.slice(0, si) + VIEW_SCRIPTS + doc.slice(se + '<\\/script>'.length);
-  }
+  var se = doc.lastIndexOf('<\/script>');
+  if (si >= 0 && se > si) doc = doc.slice(0, si) + VIEW_SCRIPTS + doc.slice(se + '<\/script>'.length);
   return doc;
 }
 
-var lastOutputs = [];
-function renderLinksIfAny(){
-  var box = $('outLinks');
-  if (!lastOutputs.length) { box.innerHTML = ''; return; }
-  box.innerHTML = '';
+/* ============ 生成并转发 ============ */
+function renderOut(){
+  var box = $('outLinks'); box.innerHTML = '';
   lastOutputs.forEach(function(o){
     var a = document.createElement('a');
-    a.className = 'btn gray';
-    a.href = o.url; a.download = o.name; a.textContent = '⬇ 下载 ' + o.name + '（' + Math.round(o.blob.size/1024) + ' KB）';
+    a.className = 'btn gray'; a.href = o.url; a.download = o.name; a.textContent = '⬇ 下载 ' + o.name + '（' + Math.round(o.blob.size/1024) + ' KB）';
     box.appendChild(a);
     var a2 = document.createElement('a');
-    a2.className = 'btn ghost';
-    a2.href = o.url; a2.target = '_blank'; a2.textContent = '👁 预览 ' + o.name;
+    a2.className = 'btn ghost'; a2.href = o.url; a2.target = '_blank'; a2.textContent = '👁 预览 ' + o.name;
     box.appendChild(a2);
   });
 }
-function saveCfg(){
-  cfg.name = $('wechatName').value.trim();
-  cfg.id = $('wechatId').value.trim();
-  localStorage.setItem('qg_name', cfg.name);
-  localStorage.setItem('qg_id', cfg.id);
-}
-function genOne(kind){
-  saveCfg();
-  if (!products.length) { alert('请先在第一步选择 Excel 文件'); return null; }
-  var html, name;
-  if (kind === 'view') { html = buildViewHtml(); name = '报价查看.html'; }
-  else { html = buildFullHtml(); name = '用浏览器打开选购.shtml'; }
-  var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  var url = URL.createObjectURL(blob);
-  return { name: name, url: url, blob: blob };
-}
-$('genView').onclick = function(){ var o = genOne('view'); if (o) { lastOutputs = [o]; renderLinksIfAny(); } };
-$('genFull').onclick = function(){ var o = genOne('full'); if (o) { lastOutputs = [o]; renderLinksIfAny(); } };
-$('genBoth').onclick = function(){ var a = genOne('view'), b = genOne('full'); if (a && b) { lastOutputs = [a, b]; renderLinksIfAny(); } };
+$('btnGen').onclick = function(){
+  if (!products.length) { alert('请先添加商品'); return; }
+  var viewHtml = buildViewHtml();
+  var fullHtml = buildFullHtml();
+  var b1 = new Blob([viewHtml], { type: 'text/html;charset=utf-8' });
+  var b2 = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+  lastOutputs = [
+    { name: '报价查看.html', blob: b1, url: URL.createObjectURL(b1) },
+    { name: '用浏览器打开选购.shtml', blob: b2, url: URL.createObjectURL(b2) }
+  ];
+  lastFiles = [
+    new File([viewHtml], '报价查看.html', { type: 'text/html' }),
+    new File([fullHtml], '用浏览器打开选购.shtml', { type: 'text/html' })
+  ];
+  $('outTip').textContent = '已生成两个文件（共 ' + products.length + ' 款商品）。可点"转发给客户"直接分享文件；若手机不支持分享文件，请点下面的下载按钮保存后再到微信发送。';
+  renderOut();
+  $('outMask').classList.add('open');
+};
+$('outClose').onclick = function(){ $('outMask').classList.remove('open'); };
+$('outShare').onclick = async function(){
+  try {
+    if (navigator.canShare && navigator.canShare({ files: lastFiles })) {
+      await navigator.share({ files: lastFiles, title: '烟花报价单', text: '报价单已生成，请查收' });
+      return;
+    }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  // 不支持分享文件时，退化为下载
+  lastOutputs.forEach(function(o){
+    var a = document.createElement('a');
+    a.href = o.url; a.download = o.name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+  toast('当前浏览器不支持直接分享文件，已开始下载，请到微信发给客户');
+};
 
-// 初始化内置商品数据（当前报价单的全部产品）
+/* ============ 初始化 ============ */
 if (PRODUCTS_DEFAULT && PRODUCTS_DEFAULT.length) {
   products = PRODUCTS_DEFAULT.map(function(p){ return { name:p.name, price:p.price, img:p.img || '', video:p.video || '' }; });
-  $('parseStatus').textContent = '已加载当前产品：共 ' + products.length + ' 款（带图片 ' + products.filter(function(p){return !!p.img;}).length + ' 款，带视频 ' + products.filter(function(p){return !!p.video;}).length + ' 款）。也可以重新选择 Excel 覆盖。';
-  $('goProducts').disabled = false;
-  renderProducts();
 }
-
-// 初始化配置
 $('wechatName').value = cfg.name;
 $('wechatId').value = cfg.id;
+renderProducts();
 </script>
 </body>
 </html>
