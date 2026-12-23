@@ -60,10 +60,23 @@ func main() {
 		excelPath := resolve(cfg.Excel)
 		if _, e := os.Stat(excelPath); e == nil {
 			fmt.Println("读取 Excel:", excelPath)
-			parsed, err = parseExcel(excelPath)
-			if err != nil {
-				fmt.Println("Excel 解析失败:", err)
-				parsed = nil
+			recs, rerr := readExcelRecords(excelPath)
+			if rerr == nil {
+				folder := filepath.Join(filepath.Dir(excelPath), "烟花")
+				recs2, replaced, added := syncFolderImages(recs, folder)
+				if replaced > 0 || added > 0 {
+					fmt.Printf("烟花文件夹：换图 %d 款，新增 %d 款（新商品单价 999）\n", replaced, added)
+					if werr := writeWPSXlsx(excelPath, recs2); werr != nil {
+						fmt.Println("警告：写回报价单.xlsx 失败：", werr)
+						fmt.Println("（若表格正被 WPS 打开，请关闭后再运行一次）")
+					} else {
+						fmt.Println("已更新:", excelPath)
+					}
+					recs = recs2
+				}
+				parsed = recordsToProducts(recs)
+			} else {
+				fmt.Println("Excel 解析失败:", rerr)
 			}
 		}
 	}
