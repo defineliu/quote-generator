@@ -7,9 +7,9 @@
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f6f1ea; color:#2b2320; padding-bottom:24px; }
-  header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:13px 14px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:30; }
-  header.apphead h1 { margin:0; font-size:18px; flex:1; }
-  header.apphead button { border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:8px; padding:7px 10px; font-size:12px; font-family:inherit; }
+  header.apphead { background:linear-gradient(160deg,#c62828,#8e1b1b); color:#fff; padding:11px 10px; display:flex; align-items:center; gap:6px; position:sticky; top:0; z-index:30; flex-wrap:wrap; }
+  header.apphead h1 { margin:0; font-size:17px; flex:1; white-space:nowrap; }
+  header.apphead button { border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:8px; padding:6px 8px; font-size:11.5px; font-family:inherit; white-space:nowrap; }
   .topbar { padding:10px 12px 4px; max-width:760px; margin:0 auto; }
   .topbar input { width:100%; padding:10px 12px; border:1px solid #e9dfd2; border-radius:10px; font-size:14px; font-family:inherit; background:#fff; }
   .count { font-size:12px; color:#6b5f58; padding:6px 14px 0; max-width:760px; margin:0 auto; }
@@ -53,6 +53,7 @@
 <header class="apphead">
   <h1>报价单生成器</h1>
   <button id="btnSettings">微信设置</button>
+  <button id="btnHome">添加到桌面</button>
 </header>
 
 <div class="topacts">
@@ -126,6 +127,23 @@
     <div class="acts">
       <button class="btn gray" id="delCancel">取消</button>
       <button class="btn" id="delConfirm">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加到桌面弹窗 -->
+<div class="mask" id="homeMask">
+  <div class="dlg">
+    <h3>添加到桌面</h3>
+    <div class="tip" style="font-size:14px;color:#2b2320;line-height:1.9">
+      把本页面存到手机后，用浏览器打开，按下面操作就能在桌面生成图标：<br>
+      · <b>安卓 Chrome / Edge</b>：点右上角 ⋮ 菜单 →「添加到主屏幕」（或「安装应用」）<br>
+      · <b>vivo / OPPO / 小米等自带浏览器</b>：菜单 →「添加到桌面」/「添加到主屏幕」<br>
+      · <b>iPhone Safari</b>：点底部“分享”按钮 →「添加到主屏幕」<br>
+      注意：微信里直接打开不支持添加到桌面，请先点右上角…→用浏览器打开。
+    </div>
+    <div class="acts">
+      <button class="btn gray" id="homeClose">知道了</button>
     </div>
   </div>
 </div>
@@ -495,6 +513,10 @@ $('addConfirm').onclick = function(){
   renderProducts();
   toast('已添加：' + name);
 };
+
+/* 添加到桌面提示 */
+$('btnHome').onclick = function(){ $('homeMask').classList.add('open'); };
+$('homeClose').onclick = function(){ $('homeMask').classList.remove('open'); };
 
 /* 微信设置 */
 $('btnSettings').onclick = function(){ $('wechatName').value = cfg.name; $('wechatId').value = cfg.id; $('setMask').classList.add('open'); };
